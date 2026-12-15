@@ -144,6 +144,9 @@ button{touch-action:manipulation}
 .toast{bottom:calc(96px + env(safe-area-inset-bottom))}
 .tip{background:#f3f6f9;border-radius:14px;padding:12px 14px;margin:22px 0 0;font-size:14px;color:#5b6b7c}
 .tip b{color:#0d1b2a}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.warn{background:#fff4ee;border:2px solid #ffd2bd;color:#8a3a12;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600;margin-top:14px}
+.seg .opt{line-height:1.15;padding:6px 8px}
 </style>
 </head>
 <body>
@@ -257,6 +260,12 @@ ANIM['Glute Bridge']=ANIM['Weighted Glute Bridge'];
  const DBG=(l1,l2,a1,a2)=>({h:[7,39],l:[[11,41,28,41],l1,l2,a1,a2]});
  Object.assign(ANIM,{
   'Elbows-Together Raise':{d:1.8,f:[ST([24,14,31,23,31,13]),ST([24,14,32,12,31,2])]},
+  // Side view: elbows bent at the sides with the dumbbell on upturned palms, push straight out at chest height, pull back in
+  'Serve the Platter':{d:1.8,bt:'db',b:[[32,19.6],[38.5,13.4]],f:[ST([24,14,25,22,32,21.3]),ST([24,14,31,14.6,38.5,15.1])]},
+  // Front view: straight arms sweep out to the sides and up until the hands meet overhead, then back down the same way
+  'Around the Worlds':{d:3.2,f:(()=>{const arm=(t,side)=>{const s=Math.sin(t*Math.PI/180),c=Math.cos(t*Math.PI/180),x=v=>side?48-v:v;
+    return [24,15,+x(24-7*s).toFixed(1),+(15+7*c).toFixed(1),+x(24-14*s).toFixed(1),+(15+14*c).toFixed(1)]};
+   return [15,55,90,125,165,125,90,55].map(t=>FR(arm(t,0),arm(t,1)))})()},
   'Pull Apart Rotation':{d:1.6,f:[FR([24,15,19,24,21,28],[24,15,29,24,27,28]),FR([24,15,19,24,9,23],[24,15,29,24,39,23])]},
   'Shoulder Rotation':{d:1.8,f:[FR([24,15,15,16,16,24],[24,15,33,16,32,24]),FR([24,15,15,16,15,6],[24,15,33,16,33,6])]},
   'Bear Plank Elbow Drops':{d:1.8,f:[{h:[9,25],l:[[13,28,34,28],[13,28,13,36,13,44],[34,28,36,38,44,40]]},{h:[10,33],l:[[14,36,34,30],[14,36,21,43,12,44],[34,30,36,39,44,40]]}]},
@@ -283,14 +292,14 @@ ANIM['Glute Bridge']=ANIM['Weighted Glute Bridge'];
  ANIM['Bicep Curl']=ANIM['Hammer Curl'];
 }
 const still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-// name, category, equipment (0 none, 1 dumbbell, 2 band, 3 band or weight), one-sided, icon pose, note
+// name, category, equipment (0 none, 1 dumbbells, 2 band or ankle weights, 3 band or weight, 4 weighted ball), one-sided, icon pose
 const BANK=[
  // Within each category, variations of the same base move sit together
- ['Squat Press','fb',1,0,'press'],['Ball Wall Throws','fb',1,0,'squat'],['Dumbbell Swing','fb',1,0,'swing'],
+ ['Squat Press','fb',1,0,'press'],['Ball Wall Throws','fb',4,0,'squat'],['Dumbbell Swing','fb',1,0,'swing'],
  ['RDL + Row','fb',1,0,'row'],['RDL + Tricep Kickback','fb',1,0,'hinge'],
  ['Plank + Row','fb',1,0,'plank'],['Man Maker','fb',1,0,'push'],
  ['Bicep Curl','arms',1,0,'curl'],['Hammer Curl','arms',1,0,'curl'],
- ['Shoulder Press','arms',1,0,'press'],['Lateral Raise','arms',1,0,'tee'],['Elbows-Together Raise','arms',1,0,'press'],
+ ['Shoulder Press','arms',1,0,'press'],['Lateral Raise','arms',1,0,'tee'],['Around the Worlds','arms',1,0,'tee'],['Elbows-Together Raise','arms',1,0,'press'],['Serve the Platter','arms',1,0,'curl'],
  ['Shoulder Rotation','arms',1,0,'press'],['Pull Apart Rotation','arms',1,0,'curl'],
  ['Bent-Over Row','arms',1,0,'row'],['Reverse Fly','arms',1,0,'fly'],
  ['Tricep Kickback','arms',1,0,'row'],['Overhead Tricep Extension','arms',1,0,'press'],['Tricep Dips','arms',0,0,'push'],
@@ -319,7 +328,11 @@ const ex=n=>all().find(x=>x.name===n)||{name:n,custom:true};
 const fmt=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const total=(n,w,r,rd)=>n*rd*w+Math.max(0,n*rd-1)*r;
 const tlabel=s=>s<60?s+'s':s%60===0?(s/60)+' min':fmt(s);
-const summ=f=>f.n+' exercises · '+tlabel(f.w)+' / '+tlabel(f.r)+' · '+f.rounds+' rounds · '+fmt(total(f.n,f.w,f.r,f.rounds));
+const rnds=n=>n+' round'+(n===1?'':'s');
+// Equipment types. Moves store a number: 0 none, 1 dumbbells, 2 band or ankle weights, 3 band or weight (same as 2), 4 weighted ball
+const EQ=[[1,'Dumbbells'],[2,'Band or ankle weights'],[4,'Weighted ball']];
+const eqOf=x=>x.eq===3?2:(x.eq||0);
+const summ=f=>f.n+' exercises · '+tlabel(f.w)+' / '+tlabel(f.r)+' · '+rnds(f.rounds)+' · '+fmt(total(f.n,f.w,f.r,f.rounds));
 
 function ico(x,cls){
  if(x.custom)return '<span class="newt">NEW</span>';
@@ -327,8 +340,10 @@ function ico(x,cls){
  if(A){const f=A.f.concat([A.f[0]]),dur=A.d+'s',an=(at,vals)=>'<animate attributeName="'+at+'" values="'+vals.join(';')+'" dur="'+dur+'" repeatCount="indefinite"/>';
   return '<svg class="ic '+(cls||'')+'" viewBox="0 0 48 48" aria-hidden="true"><circle cx="'+f[0].h[0]+'" cy="'+f[0].h[1]+'" r="4.2" fill="currentColor">'+an('cx',f.map(k=>k.h[0]))+an('cy',f.map(k=>k.h[1]))+'</circle>'+
    f[0].l.map((l,i)=>'<polyline points="'+l.join(' ')+'" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">'+an('points',f.map(k=>k.l[i].join(' ')))+'</polyline>').join('')+(A.x||'')+
-   // Optional moving ball: one [x, y] position per frame
-   (A.b?(b=>'<circle r="3.4" fill="none" stroke="currentColor" stroke-width="2.2" cx="'+b[0][0]+'" cy="'+b[0][1]+'">'+an('cx',b.map(p=>p[0]))+an('cy',b.map(p=>p[1]))+'</circle>')(A.b.concat([A.b[0]])):'')+'</svg>'}
+   // Optional moving object, one [x, y] centre per frame: a ball (ring), or a dumbbell seen side-on (bt:'db')
+   (A.b?(b=>A.bt==='db'?
+    '<rect width="8" height="3.4" rx="1.2" fill="currentColor" x="'+(b[0][0]-4)+'" y="'+(b[0][1]-1.7)+'">'+an('x',b.map(p=>p[0]-4))+an('y',b.map(p=>p[1]-1.7))+'</rect>':
+    '<circle r="3.4" fill="none" stroke="currentColor" stroke-width="2.2" cx="'+b[0][0]+'" cy="'+b[0][1]+'">'+an('cx',b.map(p=>p[0]))+an('cy',b.map(p=>p[1]))+'</circle>')(A.b.concat([A.b[0]])):'')+'</svg>'}
  const d=P[x.pose]||P.stand;
  return '<svg class="ic '+(cls||'')+'" viewBox="0 0 48 48" aria-hidden="true"><circle cx="'+d.h[0]+'" cy="'+d.h[1]+'" r="4.2" fill="currentColor"/>'+d.l.map(l=>'<polyline points="'+l.join(' ')+'" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>').join('')+'</svg>';
 }
@@ -410,7 +425,7 @@ function hd(t,back){return '<div class="hd">'+(back?'<button class="bk" data-a="
 
 const V={};
 V.home=()=>'<div class="scr">'+hd('HIIT Timer')+'<div class="bd">'+
- '<button class="hero" data-a="new"><span class="plus">+</span><span><b>Make a new workout</b><span>Set your times, then pick your moves</span></span></button>'+
+ '<button class="hero" data-a="new"><span class="plus"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 4v16M4 12h16" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></span><span><b>Make a new workout</b><span>Set your times, then pick your moves</span></span></button>'+
  '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:22px"><div class="lbl" style="margin:0">Favourites</div>'+(S.favs.length?'<button class="lnk" data-a="edit">'+(S.edit?'Done':'Edit')+'</button>':'')+'</div>'+
  (S.favs.length?S.favs.map((f,i)=>S.edit?
   '<div class="fav"><span style="flex:1"><b>'+esc(f.name)+'</b><span class="mut small">'+summ(f)+'</span></span><button class="mini" data-a="ren" data-v="'+i+'">Rename</button><button class="mini red" data-a="del" data-v="'+i+'">Delete</button></div>':
@@ -427,7 +442,43 @@ V.setup=()=>'<div class="scr">'+hd('New workout','home')+'<div class="bd">'+
   '<button class="opt '+(o?'on':'')+'" data-a="oth" data-v="'+f.k+'">Other</button></div>'+
   (o?(f.tm?'<div class="oin"><input class="in" type="number" inputmode="numeric" min="0" id="o-'+f.k+'-m" data-in="'+f.k+'" value="'+Math.floor(S[f.k]/60)+'"><span>min</span><input class="in" type="number" inputmode="numeric" min="0" max="59" id="o-'+f.k+'-s" data-in="'+f.k+'" value="'+(S[f.k]%60)+'"><span>sec</span></div>':
    '<div class="oin"><input class="in" type="number" inputmode="numeric" min="1" max="40" id="o-'+f.k+'" data-in="'+f.k+'" value="'+S[f.k]+'"></div>'):'')}).join('')+
- '</div><div class="ft"><button class="btn pri" data-a="go" data-v="build">Choose exercises</button></div></div>';
+ '</div><div class="ft"><button class="btn sec" data-a="pickopen">Pick for me</button><button class="btn pri" data-a="go" data-v="build">Choose exercises</button></div></div>';
+
+// ---------- Pick for me ----------
+// Moves that fit today's choices. Bodyweight moves always fit; band moves can be done without a band, so they always fit too.
+const pickPool=d=>bank().filter(x=>d.cats.includes(x.cat)&&[0,2].concat(d.eq).includes(eqOf(x)));
+const pickCap=P=>P.reduce((a,x)=>a+(x.one?2:1),0);
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+function pickOnce(d,n){
+ const P=pickPool(d),cats=d.cats.slice().sort(()=>Math.random()-.5),q={};
+ // Spread evenly across the chosen body parts, e.g. 5 slots over 2 parts = 3 and 2
+ cats.forEach((c,i)=>q[c]=Math.floor(n/cats.length)+(i<n%cats.length?1:0));
+ // 1. Choose the moves: always from the part with the most slots still owed
+ // If there aren't enough moves, repeats are shared out evenly (the least-used move goes again)
+ const picks=[],used={};let filled=0;
+ while(filled<n){const left=n-filled;
+  const order=cats.map(c=>[c,q[c]+Math.random()*.5]).sort((a,b)=>b[1]-a[1]).map(a=>a[0]);
+  let x=null;
+  for(const fresh of [true,false]){for(const c of order){let cand=P.filter(m=>m.cat===c&&(!fresh||!used[m.name])&&(!m.one||left>=2));
+    if(!fresh&&cand.length){const lo=Math.min(...cand.map(m=>used[m.name]||0));cand=cand.filter(m=>(used[m.name]||0)===lo)}
+    if(cand.length){x=rnd(cand);break}}if(x)break}
+  if(!x)x=rnd(BANK.filter(m=>!m.one&&!m.eq)); // only one-sided moves left for a single slot: use any bodyweight move
+  picks.push(x);used[x.name]=(used[x.name]||0)+1;if(q[x.cat]!=null)q[x.cat]-=x.one?2:1;filled+=x.one?2:1}
+ // 2. Put them in order so the same body part doesn't come twice in a row, where possible
+ const out=[];let prev=null;
+ while(picks.length){const left={};picks.forEach(m=>left[m.cat]=(left[m.cat]||0)+1);
+  const c=Object.keys(left).map(k=>[k,(k===prev?-100:0)+left[k]+Math.random()*.5]).sort((a,b)=>b[1]-a[1])[0][0];
+  // Within that part: not the same move as the one before, and the move with the most copies left goes first
+  const opts=picks.filter(m=>m.cat===c),diff=opts.filter(m=>!out.length||m.name!==out[out.length-1].n),pool=diff.length?diff:opts,
+   copies=m=>picks.filter(p=>p.name===m.name).length,hi=Math.max(...pool.map(copies)),x=rnd(pool.filter(m=>copies(m)===hi));picks.splice(picks.indexOf(x),1);
+  if(x.one)out.push(...R2(x.name));else out.push({n:x.name});prev=c}
+ return out}
+function pickWorkout(d,n){
+ // At least half the slots use equipment you ticked, where enough such moves exist
+ const eqSlots=sl=>sl.filter(s=>d.eq.includes(eqOf(ex(s.n)))).length,need=Math.ceil(n/2);
+ let best=null,bs=-1;
+ for(let t=0;t<(d.eq.length?80:1);t++){const sl=pickOnce(d,n),sc=eqSlots(sl);if(!d.eq.length||sc>=need)return sl;if(sc>bs){best=sl;bs=sc}}
+ return best}
 
 function tile(x){
  const left=S.n-S.slots.length;const dis=left<1||(x.one&&left<2);
@@ -444,7 +495,7 @@ V.build=()=>{
   else slots+='<div class="slot empty'+(i===S.slots.length?' next':'')+'"><span class="n">'+(i+1)+'</span><span class="nm">'+(i===S.slots.length?'Tap a move below':'Empty')+'</span></div>'}
  const full=S.slots.length===S.n;
  return '<div class="scr">'+hd('Build workout','setup')+'<div class="bd" id="bd">'+
- '<div class="lbl" style="margin-top:6px">Your workout · '+S.slots.length+' of '+S.n+' chosen</div>'+slots+
+ '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px"><div class="lbl" style="margin:0">Your workout · '+S.slots.length+' of '+S.n+' chosen</div>'+(S.pk?'<button class="lnk" data-a="shuffle">↻ Shuffle</button>':'')+'</div>'+slots+
  '<div class="lbl">Exercise bank</div><div class="cats">'+CATS.map(c=>'<button class="cat'+(S.cat===c[0]?' on':'')+'" data-a="cat" data-v="'+c[0]+'">'+c[1]+'</button>').join('')+'</div>'+
  '<div style="height:12px"></div><div class="grid">'+list.map(tile).join('')+'</div>'+
  '<p class="mut small" style="text-align:center;margin:22px 0 0">Can\'t find the move you want?</p><button class="addb" style="margin-top:8px" data-a="add">+ Add exercise</button>'+
@@ -453,7 +504,7 @@ V.build=()=>{
 };
 
 V.preview=()=>{const f=S.favs[S.pv];return '<div class="scr">'+hd(esc(f.name),'home')+'<div class="bd">'+
- '<div class="tot"><div>Total workout time</div><strong>'+fmt(total(f.n,f.w,f.r,f.rounds))+'</strong><div style="margin-top:6px">'+tlabel(f.w)+' work · '+tlabel(f.r)+' rest · '+f.rounds+' rounds</div></div>'+
+ '<div class="tot"><div>Total workout time</div><strong>'+fmt(total(f.n,f.w,f.r,f.rounds))+'</strong><div style="margin-top:6px">'+tlabel(f.w)+' work · '+tlabel(f.r)+' rest · '+rnds(f.rounds)+'</div></div>'+
  '<div class="lbl">Exercises</div>'+f.slots.map((s,i)=>{const x=ex(s.n);return '<div class="slot'+(s.side?' one':'')+'"><span class="n">'+(i+1)+'</span>'+ico(x)+'<span class="nm">'+esc(x.name)+(s.side?'<small>'+s.side+' side</small>':'')+'</span></div>'}).join('')+
  '</div><div class="ft"><button class="btn pri" data-a="favstart">Start</button></div></div>'};
 
@@ -493,12 +544,20 @@ function sheet(){const sh=S.sheet,d=sh.d||{};
  if(sh.t==='save'||sh.t==='ren')h='<h2>'+(sh.t==='save'?'Save to favourites':'Rename favourite')+'</h2><p class="mut small" style="margin:0">Give it a name you\'ll recognise.</p><label for="fn">Name</label><input class="in" id="fn" data-sh="name" value="'+esc(d.name||'')+'" placeholder="e.g. Leg day burner" maxlength="40" enterkeyhint="done">'+(d.err?'<div class="err">Please enter a name.</div>':'')+'<div class="seg" style="margin-top:18px"><button class="btn sec" data-a="close">Cancel</button><button class="btn pri" data-a="ok">Save</button></div>';
  else if(sh.t==='del')h='<h2>Delete "'+esc(S.favs[sh.i].name)+'"?</h2><p class="mut">This removes it from your favourites.</p><div class="seg"><button class="btn sec" data-a="close">Cancel</button><button class="btn pri" style="background:#c62828" data-a="ok">Delete</button></div>';
  else if(sh.t==='end')h='<h2>End workout?</h2><p class="mut">You\'ll go back to the home screen.</p><div class="seg"><button class="btn sec" data-a="close">Keep going</button><button class="btn pri" style="background:#c62828" data-a="ok">End</button></div>';
+ else if(sh.t==='pick'){const P=pickPool(d),short=d.cats.length&&pickCap(P)<S.n;
+  h='<h2>Pick for me</h2><p class="mut small" style="margin:0">Choose what you\'ve got and what to work, and the app picks '+S.n+' exercises for you.</p>'+
+  '<label>Equipment today</label><div class="chips">'+EQ.map(e=>'<button class="cat'+(d.eq.includes(e[0])?' on':'')+'" data-a="pt" data-v="eq:'+e[0]+'">'+e[1]+'</button>').join('')+'</div>'+
+  '<p class="mut small" style="margin:6px 0 0">Bodyweight moves are always included.</p>'+
+  '<label>Body parts</label><div class="chips">'+CATS.map(c=>'<button class="cat'+(d.cats.includes(c[0])?' on':'')+'" data-a="pt" data-v="cat:'+c[0]+'">'+c[1]+'</button>').join('')+'</div>'+
+  (d.cats.length&&!P.length?'<div class="warn">No moves match these choices. Tick some equipment or another body part.</div>':
+   short?'<div class="warn">Only '+P.length+(P.length===1?' move matches':' moves match')+', so some will repeat. Add another body part to avoid repeats.</div>':'')+
+  '<div class="seg" style="margin-top:18px"><button class="btn sec" data-a="close">Cancel</button><button class="btn pri" data-a="dopick"'+(P.length?'':' disabled')+'>Pick my workout</button></div>'}
  else if(sh.t==='delm')h='<h2>Delete "'+esc(S.custom[sh.i].name)+'"?</h2><p class="mut">It will be removed from the exercise bank'+(sh.used?' and from '+sh.used+' favourite'+(sh.used>1?'s':''):'')+'.</p><div class="seg"><button class="btn sec" data-a="close">Cancel</button><button class="btn pri" style="background:#c62828" data-a="okdelm">Delete</button></div>';
  else{const abs=d.cat==='abs';
   h='<h2>'+(sh.t==='add'?'Add exercise':'Edit my move')+'</h2>'+
   '<label for="mn">Name</label><input class="in" id="mn" data-sh="name" value="'+esc(d.name||'')+'" placeholder="e.g. Fire Hydrant" maxlength="40">'+(d.err?'<div class="err">'+d.err+'</div>':'')+
   '<label for="mc">Category</label><select class="in" id="mc" data-sh="cat">'+CATS.map(c=>'<option value="'+c[0]+'"'+(d.cat===c[0]?' selected':'')+'>'+c[1]+'</option>').join('')+'</select>'+
-  (abs?'':'<label>Needs equipment?</label><div class="seg"><button class="opt'+(d.eq?' on':'')+'" data-a="yn" data-v="eq:1">Yes</button><button class="opt'+(!d.eq?' on':'')+'" data-a="yn" data-v="eq:0">No</button></div>')+
+  (abs?'':'<label>Equipment</label><div class="seg">'+[[0,'None']].concat(EQ).map(e=>'<button class="opt'+((d.eq||0)===e[0]?' on':'')+'" data-a="yn" data-v="eq:'+e[0]+'">'+e[1]+'</button>').join('')+'</div>')+
   '<label>One side at a time?</label><div class="seg"><button class="opt'+(d.one?' on':'')+'" data-a="yn" data-v="one:1">Yes, left & right</button><button class="opt'+(!d.one?' on':'')+'" data-a="yn" data-v="one:0">No</button></div>'+
   '<label for="mt">Note (optional)</label><input class="in" id="mt" data-sh="note" value="'+esc(d.note||'')+'" placeholder="How to do it" maxlength="80">'+
   '<p class="mut small">It shows a "NEW" tile until you ask Claude Code to add a proper figure.</p>'+
@@ -554,8 +613,13 @@ function loadFav(f){S.n=f.n;S.w=f.w;S.r=f.r;S.rounds=f.rounds;S.slots=JSON.parse
 function act(a,v){
  const sh=S.sheet;
  switch(a){
- case 'go':if(S.screen==='run'){stopRun();stopVoice()}S.screen=v;S.sheet=null;if(v==='home')S.edit=false;if(v==='build')store();break;
- case 'new':S.slots=[];S.fromFav=false;S.saved=false;S.oth={};S.screen='setup';break;
+ case 'go':if(S.screen==='run'){stopRun();stopVoice()}if(v==='build'&&S.screen==='setup')S.pk=null;S.screen=v;S.sheet=null;if(v==='home')S.edit=false;if(v==='build')store();break;
+ case 'new':S.slots=[];S.fromFav=false;S.saved=false;S.oth={};S.pk=null;S.screen='setup';break;
+ // Pick for me: starts blank every time
+ case 'pickopen':S.sheet={t:'pick',d:{eq:[],cats:[]}};break;
+ case 'pt':{const [k,val]=v.split(':'),arr=sh.d[k==='eq'?'eq':'cats'],x=k==='eq'?+val:val,i=arr.indexOf(x);if(i<0)arr.push(x);else arr.splice(i,1);break}
+ case 'dopick':if(!pickPool(sh.d).length)break;S.pk={eq:sh.d.eq.slice(),cats:CATS.map(c=>c[0]).filter(c=>sh.d.cats.includes(c))};S.slots=pickWorkout(S.pk,S.n);S.saved=false;S.fromFav=false;S.sheet=null;S.cat=S.pk.cats[0];S.screen='build';store();break;
+ case 'shuffle':if(!S.pk)break;S.slots=pickWorkout(S.pk,S.n);S.saved=false;toast('Shuffled');return;
  case 'q':{const [k,val]=v.split(':');S.oth[k]=false;if(S[k]!==+val&&k==='n')S.slots=[];S[k]=+val;S.saved=false;break}
  case 'oth':S.oth[v]=true;render();{const i=document.getElementById('o-'+v)||document.getElementById('o-'+v+'-m');i&&i.focus()}return;
  case 'cat':S.cat=v;break;
@@ -590,7 +654,7 @@ function act(a,v){
   if(!nm){d.err='Please enter a name.';break}
   const clash=bank().some(x=>x.name.toLowerCase()===nm.toLowerCase()&&!(sh.t==='editm'&&x===S.custom[sh.i]));
   if(clash){d.err='That move is already in the bank.';break}
-  const m={name:nm,cat:d.cat,eq:d.cat==='abs'?0:(d.eq?1:0),one:!!d.one,note:d.note||'',custom:true};
+  const m={name:nm,cat:d.cat,eq:d.cat==='abs'?0:(+d.eq||0),one:!!d.one,note:d.note||'',custom:true};
   if(sh.t==='editm'){const old=S.custom[sh.i];S.custom[sh.i]=m;
    // Keep the workout and favourites in step with the new name; one-sided changes need a rebuild, so the move is taken out instead
    const fix=sl=>old.one!==m.one?sl.filter(s=>s.n!==old.name):sl.map(s=>s.n===old.name?Object.assign({},s,{n:nm}):s);

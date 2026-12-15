@@ -1,6 +1,6 @@
 // Keeps a copy of the app, its icons and every voice clip on the phone, so workouts run with no internet.
 // Change VERSION whenever the app is updated, so phones pick up the new copy.
-const VERSION = 'hiit-v2';
+const VERSION = 'hiit-v3';
 const CORE = ['./', 'index.html', 'manifest.json', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
