@@ -1,0 +1,8 @@
+{
+  "name": "HIIT music test",
+  "short_name": "HIIT test",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1f6bff"
+}

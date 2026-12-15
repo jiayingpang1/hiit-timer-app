@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HIIT test">
+<meta name="theme-color" content="#1f6bff">
+<link rel="manifest" href="manifest.json">
+<title>HIIT music test</title>
+<style>
+:root{color-scheme:light;--work:#1f6bff;--rest:#d8efd0;--ink:#0d1b2a}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.5 -apple-system,system-ui,sans-serif;color:var(--ink);background:#fff;padding:max(20px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom))}
+h1{font-size:30px;line-height:1.1;margin:6px 0 8px}
+p{margin:6px 0}
+.mut{color:#5b6b7c;font-size:15px}
+ol{padding-left:22px;margin:10px 0 18px}li{margin:6px 0}
+button{display:block;width:100%;min-height:58px;margin:10px 0;border:0;border-radius:16px;font:700 18px -apple-system,system-ui,sans-serif;cursor:pointer}
+.pri{background:var(--work);color:#fff}
+.sec{background:#eef2f7;color:var(--ink)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg button{margin:0;min-height:48px;font-size:16px}
+.seg .on{background:var(--ink);color:#fff}
+#status{background:var(--rest);border-radius:14px;padding:12px 14px;margin-top:16px;font-size:15px;min-height:48px}
+.box{border:2px solid #e3e8ee;border-radius:16px;padding:14px;margin:16px 0}
+h2{font-size:18px;margin:0 0 6px}
+</style>
+</head>
+<body>
+<h1>Music test</h1>
+<p class="mut">Checks whether the app's beeps and voice can play over Spotify or SoundCloud on your iPhone.</p>
+<ol>
+ <li>Start some music in <b>Spotify</b> (or SoundCloud).</li>
+ <li>Come back here and tap the buttons <b>in order</b>.</li>
+ <li>Each time, note: did the music <b>keep playing</b>? Did you <b>hear</b> the sound? Did the music <b>dip</b>?</li>
+</ol>
+
+<div class="box">
+ <h2>Sound mode</h2>
+ <p class="mut">"Mix" asks iPhone to blend the sounds with your music. "Default" is what iPhone does when the app doesn't ask. Test "Mix" first.</p>
+ <div class="seg"><button id="m-ambient" class="on">Mix</button><button id="m-auto">Default</button></div>
+</div>
+
+<button class="pri" id="b1">1 · Beeps (3-2-1, go)</button>
+<button class="pri" id="b2">2 · Voice cue</button>
+<button class="pri" id="b3">3 · Mini workout (10s)</button>
+<button class="sec" id="stop">Stop</button>
+
+<div id="status">Ready. Start your music first.</div>
+
+<div class="box">
+ <h2>Also try</h2>
+ <p class="mut">• Flip the <b>ring/silent switch</b> to silent and repeat button 1.<br>• Add this page to your Home Screen (Share → Add to Home Screen), open it from the icon, and repeat. Home-screen apps can behave differently from Safari.</p>
+</div>
+
+<script>
+{
+const st=document.getElementById('status');
+const say=t=>{st.textContent=t};
+let mode='ambient',ac=null,timers=[];
+const hasSession=!!(navigator.audioSession);
+function setMode(m){mode=m;document.getElementById('m-ambient').className=m==='ambient'?'on':'';document.getElementById('m-auto').className=m==='auto'?'on':'';
+ try{if(hasSession)navigator.audioSession.type=m}catch(e){}
+ say((m==='ambient'?'Mix':'Default')+' mode set. '+(hasSession?'':'(This browser has no sound-mode setting, so both modes behave the same.)'))}
+function ctx(){if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)()}if(ac.state==='suspended')ac.resume();return ac}
+function beep(f,d,at){const c=ctx(),o=c.createOscillator(),g=c.createGain(),t=c.currentTime+(at||0);o.frequency.value=f;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.start(t);o.stop(t+d)}
+function speak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.05;speechSynthesis.speak(u)}catch(e){say('Voice not available: '+e.message)}}
+function clear(){timers.forEach(clearTimeout);timers=[];try{speechSynthesis.cancel()}catch(e){}}
+const later=(ms,fn)=>timers.push(setTimeout(fn,ms));
+document.getElementById('m-ambient').onclick=()=>setMode('ambient');
+document.getElementById('m-auto').onclick=()=>setMode('auto');
+document.getElementById('b1').onclick=()=>{clear();try{setMode(mode);beep(880,.15,0);beep(880,.15,1);beep(880,.15,2);beep(1320,.5,3);say('Playing: beep, beep, beep, long beep.')}catch(e){say('Sound failed: '+e.message)}};
+document.getElementById('b2').onclick=()=>{clear();setMode(mode);speak('Rest. Next: side plank, left side.');say('Speaking: "Rest. Next: side plank, left side."')};
+document.getElementById('b3').onclick=()=>{clear();setMode(mode);
+ say('Mini workout: 5s work, 5s rest.');document.body.style.background='var(--work)';speak('Go. Squat press.');beep(1320,.4,0);
+ [2,3,4].forEach((s,i)=>later(s*1000,()=>beep(880,.12)));
+ later(5000,()=>{document.body.style.background='var(--rest)';beep(520,.4);speak('Rest. Next: crunch.')});
+ [7,8,9].forEach(s=>later(s*1000,()=>beep(880,.12)));
+ later(10000,()=>{document.body.style.background='#fff';beep(784,.18);later(180,()=>beep(988,.18));later(360,()=>beep(1319,.5));speak('Workout complete.');say('Done. How did your music behave?')})};
+document.getElementById('stop').onclick=()=>{clear();document.body.style.background='#fff';say('Stopped.')};
+setMode('ambient');
+}
+</script>
+</body>
+</html>
