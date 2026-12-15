@@ -4,92 +4,122 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="HIIT test">
 <meta name="theme-color" content="#1f6bff">
 <link rel="manifest" href="manifest.json">
-<title>HIIT music test</title>
+<title>HIIT sound picker</title>
 <style>
-:root{color-scheme:light;--work:#1f6bff;--rest:#d8efd0;--ink:#0d1b2a}
+:root{color-scheme:light;--work:#1f6bff;--rest:#d8efd0;--ink:#0d1b2a;--one:#ff7a45}
 *{box-sizing:border-box}
-body{margin:0;font:17px/1.5 -apple-system,system-ui,sans-serif;color:var(--ink);background:#fff;padding:max(20px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom));transition:background .3s}
+body{margin:0;font:17px/1.5 -apple-system,system-ui,sans-serif;color:var(--ink);background:#fff;padding:max(20px,env(safe-area-inset-top)) 16px max(28px,env(safe-area-inset-bottom));transition:background .3s}
 h1{font-size:30px;line-height:1.1;margin:6px 0 8px}
-p{margin:6px 0}
-.mut{color:#5b6b7c;font-size:15px}
-ol{padding-left:22px;margin:10px 0 18px}li{margin:6px 0}
-button{display:block;width:100%;min-height:58px;margin:10px 0;border:0;border-radius:16px;font:700 18px -apple-system,system-ui,sans-serif;cursor:pointer}
-.pri{background:var(--work);color:#fff}
-.new{background:#ff7a45;color:#fff}
-.sec{background:#eef2f7;color:var(--ink)}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.seg button{margin:0;min-height:48px;font-size:16px}
-.seg .on{background:var(--ink);color:#fff}
-#status{background:var(--rest);border-radius:14px;padding:12px 14px;margin-top:16px;font-size:15px;min-height:48px}
-.box{border:2px solid #e3e8ee;border-radius:16px;padding:14px;margin:16px 0}
-h2{font-size:18px;margin:16px 0 4px}
+h2{font-size:21px;margin:26px 0 4px}
+p{margin:6px 0}.mut{color:#5b6b7c;font-size:15px}
+.card{border:2px solid #e3e8ee;border-radius:18px;padding:14px;margin:12px 0}
+.card.on{border-color:var(--work);background:#f1f6ff}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.top b{font-size:19px}
+.pick{min-height:40px;padding:0 14px;border-radius:10px;border:2px solid var(--work);background:#fff;color:var(--work);font:700 15px -apple-system,system-ui,sans-serif}
+.on .pick{background:var(--work);color:#fff}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+button{cursor:pointer}
+.row button{min-height:48px;border:0;border-radius:12px;background:#eef2f7;color:var(--ink);font:600 15px -apple-system,system-ui,sans-serif}
+.big{display:block;width:100%;min-height:60px;border:0;border-radius:16px;background:var(--work);color:#fff;font:700 18px -apple-system,system-ui,sans-serif;margin-top:14px}
+#status{position:sticky;bottom:10px;background:var(--ink);color:#fff;border-radius:14px;padding:12px 14px;margin-top:18px;font-size:15px}
 </style>
 </head>
 <body>
-<h1>Music test, round 2</h1>
-<p class="mut">Round 1: beeps mixed with your music but were faint, and the phone's built-in voice stopped the music. This round tests <b>louder beeps</b> and <b>recorded voice clips</b>, which play the same way as the beeps.</p>
-<ol>
- <li>Start some music in <b>Spotify</b>.</li>
- <li>Tap the <b>orange</b> buttons in order. For each: did the music <b>keep playing</b>, could you <b>hear</b> it clearly, and did the music <b>dip</b>?</li>
- <li>Try once with the silent switch <b>on</b> and once with it <b>off</b>.</li>
-</ol>
+<h1>Choose your sounds</h1>
+<p class="mut">Play some Spotify, then try each style. Tap <b>Choose</b> on your favourite sound style and voice, then hear them together in a mini workout at the bottom.</p>
 
-<button class="new" id="b1">A · Louder beeps (3-2-1, go)</button>
-<button class="new" id="b4">B · Recorded voice clip</button>
-<button class="new" id="b5">C · Mini workout, recorded voice (10s)</button>
-<button class="sec" id="stop">Stop</button>
+<h2>Sound effects</h2>
+<p class="mut">Each style has a 3-2-1 countdown with a start sound, a rest sound, and a workout-complete sound.</p>
+<div id="styles"></div>
+
+<h2>Voice</h2>
+<p class="mut">These are the two voices built into this Windows PC. More natural voices are possible (see Claude's message).</p>
+<div id="voices"></div>
+
+<h2>Hear them together</h2>
+<p class="mut" id="sel"></p>
+<button class="big" id="mini">Play mini workout (12s)</button>
 <div id="status">Ready. Start your music first.</div>
-
-<div class="box">
- <h2 style="margin-top:0">Round 1 buttons (for comparison)</h2>
- <p class="mut">These use the phone's built-in voice, which stopped your music last time.</p>
- <button class="pri" id="b2">Built-in voice cue</button>
- <div class="seg"><button id="m-ambient" class="on">Mix</button><button id="m-auto">Default</button></div>
-</div>
 
 <script>
 {
-const st=document.getElementById('status');
-const say=t=>{st.textContent=t};
-let mode='ambient',ac=null,master=null,timers=[],srcs=[];
-const clips={},hasSession=!!navigator.audioSession;
-function setMode(m){mode=m;document.getElementById('m-ambient').className=m==='ambient'?'on':'';document.getElementById('m-auto').className=m==='auto'?'on':'';try{if(hasSession)navigator.audioSession.type=m}catch(e){}}
-function ctx(){
- if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();
-  // Compressor + gain makes short beeps and clips sound louder without distorting
-  const comp=ac.createDynamicsCompressor();comp.threshold.value=-18;comp.knee.value=6;comp.ratio.value=6;comp.attack.value=.002;comp.release.value=.15;
-  master=ac.createGain();master.gain.value=1.6;master.connect(comp);comp.connect(ac.destination)}
- if(ac.state==='suspended')ac.resume();return ac}
-function beep(f,d,at){const c=ctx(),t=c.currentTime+(at||0);
- const o=c.createOscillator(),lp=c.createBiquadFilter(),g=c.createGain();
- o.type='square';o.frequency.value=f;lp.type='lowpass';lp.frequency.value=3500;
- o.connect(lp);lp.connect(g);g.connect(master);
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.55,t+.005);g.gain.setValueAtTime(.55,t+d*.7);g.gain.exponentialRampToValueAtTime(.001,t+d);
- o.start(t);o.stop(t+d+.02)}
-async function load(name){if(clips[name])return clips[name];const r=await fetch('audio/'+name+'.wav');const b=await r.arrayBuffer();const c=ctx();
- clips[name]=await new Promise((ok,bad)=>c.decodeAudioData(b,ok,bad));return clips[name]}
-async function clip(name){try{const buf=await load(name);const s=ctx().createBufferSource();s.buffer=buf;s.connect(master);s.start();srcs.push(s)}catch(e){say('Clip failed: '+e.message)}}
-function speak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);speechSynthesis.speak(u)}catch(e){}}
-function clear(){timers.forEach(clearTimeout);timers=[];srcs.forEach(s=>{try{s.stop()}catch(e){}});srcs=[];try{speechSynthesis.cancel()}catch(e){};document.body.style.background='#fff'}
+const st=document.getElementById('status');const say=t=>{st.textContent=t};
+let ac=null,master=null,timers=[],srcs=[];const clips={};
+try{navigator.audioSession&&(navigator.audioSession.type='ambient')}catch(e){}
+function ctx(){if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();const c=ac.createDynamicsCompressor();c.threshold.value=-18;c.knee.value=6;c.ratio.value=6;c.attack.value=.002;c.release.value=.15;master=ac.createGain();master.gain.value=1.6;master.connect(c);c.connect(ac.destination)}if(ac.state==='suspended')ac.resume();return ac}
+const now=()=>ctx().currentTime;
+// One tone: oscillator with attack and exponential decay, optional pitch glide and vibrato
+function tone(f,d,o={}){const c=ctx(),t=now()+(o.at||0),os=c.createOscillator(),g=c.createGain();os.type=o.type||'sine';os.frequency.setValueAtTime(f,t);
+ if(o.to)os.frequency.exponentialRampToValueAtTime(o.to,t+(o.glide||d));
+ if(o.vib){const l=c.createOscillator(),lg=c.createGain();l.frequency.value=o.vib;lg.gain.value=o.depth||80;l.connect(lg);lg.connect(os.frequency);l.start(t);l.stop(t+d+.05)}
+ let out=os;if(o.lp){const f2=c.createBiquadFilter();f2.type='lowpass';f2.frequency.value=o.lp;os.connect(f2);out=f2}
+ out.connect(g);g.connect(master);const pk=o.gain||.5;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+(o.att||.005));
+ if(o.hold)g.gain.setValueAtTime(pk,t+o.hold);g.gain.exponentialRampToValueAtTime(.0008,t+d);os.start(t);os.stop(t+d+.05)}
+// Short filtered noise burst, for ticks and woodblocks
+function noise(d,o={}){const c=ctx(),t=now()+(o.at||0),n=Math.floor(c.sampleRate*d),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;
+ const s=c.createBufferSource();s.buffer=b;const f=c.createBiquadFilter();f.type=o.ft||'bandpass';f.frequency.value=o.f||2000;f.Q.value=o.q||4;const g=c.createGain();
+ s.connect(f);f.connect(g);g.connect(master);g.gain.setValueAtTime(o.gain||.8,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.start(t)}
+function bell(f,at,gain){[[1,1,1.6],[2.76,.45,.9],[5.4,.22,.5],[8.9,.1,.3]].forEach(([m,g,d])=>tone(f*m,d,{at,gain:(gain||.45)*g,att:.003}))}
+
+const STYLES=[
+ {k:'chime',n:'Chime',d:'Soft bell tones. Calm but clear.',
+  tick:at=>{tone(880,.35,{at,gain:.45});tone(1760,.25,{at,gain:.12})},
+  go:at=>{tone(1047,.6,{at,gain:.5});tone(2094,.4,{at,gain:.12});tone(1568,.8,{at:(at||0)+.13,gain:.5});tone(3136,.5,{at:(at||0)+.13,gain:.1})},
+  rest:at=>{tone(784,.6,{at,gain:.45});tone(523,.9,{at:(at||0)+.16,gain:.45})},
+  done:at=>{[523,659,784,1047].forEach((f,i)=>tone(f,i===3?1.4:.5,{at:(at||0)+i*.14,gain:.45}))}},
+ {k:'bell',n:'Boxing bell',d:'Woodblock countdown and a ringing gym bell.',
+  tick:at=>{noise(.05,{at,f:1800,q:6,gain:1});tone(1700,.06,{at,gain:.3})},
+  go:at=>bell(880,at),
+  rest:at=>{bell(700,at,.35);bell(700,(at||0)+.32,.35)},
+  done:at=>{bell(880,at);bell(880,(at||0)+.3);bell(880,(at||0)+.6)}},
+ {k:'digital',n:'Digital',d:'Clean, modern blips, like a smartwatch.',
+  tick:at=>tone(1250,.1,{at,gain:.45,to:1000,glide:.08}),
+  go:at=>tone(800,.35,{at,gain:.35,type:'square',lp:3000,to:1700,glide:.25,hold:.2}),
+  rest:at=>tone(1300,.4,{at,gain:.3,type:'square',lp:2500,to:600,glide:.3,hold:.22}),
+  done:at=>{[880,1175,1568].forEach((f,i)=>tone(f,i===2?.6:.15,{at:(at||0)+i*.15,gain:.4,type:'square',lp:3000}))}},
+ {k:'whistle',n:'Coach whistle',d:'Clock ticks and a sports whistle.',
+  tick:at=>noise(.025,{at,ft:'highpass',f:3500,q:1,gain:1.2}),
+  go:at=>{tone(2900,.55,{at,gain:.35,vib:28,depth:140,hold:.4,att:.02});noise(.5,{at,f:2900,q:3,gain:.25})},
+  rest:at=>{tone(660,.4,{at,gain:.35,type:'triangle'});tone(495,.6,{at:(at||0)+.28,gain:.35,type:'triangle'})},
+  done:at=>{const w=(a,d)=>{tone(2900,d,{at:a,gain:.35,vib:28,depth:140,hold:d-.08,att:.02});noise(d,{at:a,f:2900,q:3,gain:.22})};w(at||0,.25);w((at||0)+.35,.25);w((at||0)+.7,.8)}}
+];
+const VOICES=[{k:'zira',n:'Zira',d:'Female, American.'},{k:'david',n:'David',d:'Male, American.'}];
+let sStyle='chime',sVoice='zira';
+try{const s=JSON.parse(localStorage.getItem('pick')||'{}');if(s.st)sStyle=s.st;if(s.v)sVoice=s.v}catch(e){}
+
+async function load(n){if(clips[n])return clips[n];const r=await fetch('audio/'+n+'.wav');const b=await r.arrayBuffer();clips[n]=await new Promise((ok,bad)=>ctx().decodeAudioData(b,ok,bad));return clips[n]}
+async function clip(n){try{const s=ctx().createBufferSource();s.buffer=await load(n);s.connect(master);s.start();srcs.push(s)}catch(e){say('Clip failed: '+e.message)}}
+function clear(){timers.forEach(clearTimeout);timers=[];srcs.forEach(s=>{try{s.stop()}catch(e){}});srcs=[];document.body.style.background='#fff'}
 const later=(ms,fn)=>timers.push(setTimeout(fn,ms));
-document.getElementById('m-ambient').onclick=()=>setMode('ambient');
-document.getElementById('m-auto').onclick=()=>setMode('auto');
-document.getElementById('b1').onclick=()=>{clear();setMode('ambient');beep(1000,.18,0);beep(1000,.18,1);beep(1000,.18,2);beep(1500,.6,3);say('A: beep, beep, beep, long beep.')};
-document.getElementById('b4').onclick=()=>{clear();setMode('ambient');clip('test-rest');say('B: recorded clip, "Rest. Next: side plank, left side."')};
-document.getElementById('b5').onclick=async()=>{clear();setMode('ambient');
- await Promise.all(['test-go','test-rest','test-done'].map(load)).catch(()=>{});
- say('C: 5s work, 5s rest.');document.body.style.background='var(--work)';beep(1500,.4);later(450,()=>clip('test-go'));
- [2,3,4].forEach(s=>later(s*1000,()=>beep(1000,.15)));
- later(5000,()=>{document.body.style.background='var(--rest)';beep(700,.4);later(450,()=>clip('test-rest'))});
- [7,8,9].forEach(s=>later(s*1000,()=>beep(1000,.15)));
- later(10000,()=>{document.body.style.background='#fff';beep(784,.18);later(180,()=>beep(988,.18));later(360,()=>beep(1319,.5));later(900,()=>clip('test-done'));say('Done. How did your music behave?')})};
-document.getElementById('b2').onclick=()=>{clear();setMode(mode);speak('Rest. Next: side plank, left side.');say('Built-in voice: "Rest. Next: side plank, left side."')};
-document.getElementById('stop').onclick=()=>{clear();say('Stopped.')};
-setMode('ambient');
+const S=k=>STYLES.find(s=>s.k===k);
+
+function render(){
+ document.getElementById('styles').innerHTML=STYLES.map(s=>'<div class="card'+(s.k===sStyle?' on':'')+'"><div class="top"><span><b>'+s.n+'</b><br><span class="mut">'+s.d+'</span></span><button class="pick" data-st="'+s.k+'">'+(s.k===sStyle?'Chosen':'Choose')+'</button></div>'+
+  '<div class="row"><button data-p="'+s.k+':count">3-2-1, go</button><button data-p="'+s.k+':rest">Rest</button><button data-p="'+s.k+':done">Complete</button></div></div>').join('');
+ document.getElementById('voices').innerHTML=VOICES.map(v=>'<div class="card'+(v.k===sVoice?' on':'')+'"><div class="top"><span><b>'+v.n+'</b><br><span class="mut">'+v.d+'</span></span><button class="pick" data-v="'+v.k+'">'+(v.k===sVoice?'Chosen':'Choose')+'</button></div>'+
+  '<div class="row"><button data-c="'+v.k+'-go">"Go!"</button><button data-c="'+v.k+'-rest">"Rest…"</button><button data-c="'+v.k+'-done">"Complete"</button></div></div>').join('');
+ document.getElementById('sel').textContent='Your picks: '+S(sStyle).n+' + '+VOICES.find(v=>v.k===sVoice).n+'.';
+ try{localStorage.setItem('pick',JSON.stringify({st:sStyle,v:sVoice}))}catch(e){}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.st){sStyle=b.dataset.st;render();return}
+ if(b.dataset.v){sVoice=b.dataset.v;render();return}
+ if(b.dataset.p){clear();const [k,what]=b.dataset.p.split(':'),s=S(k);
+  if(what==='count'){s.tick(0);s.tick(1);s.tick(2);s.go(3);say(s.n+': 3-2-1, go')}else{s[what](0);say(s.n+': '+(what==='rest'?'rest':'workout complete'))}return}
+ if(b.dataset.c){clear();clip(b.dataset.c);say('Voice: '+b.textContent);return}
+ if(b.id==='mini'){clear();const s=S(sStyle),v=sVoice;Promise.all(['go','rest','done'].map(x=>load(v+'-'+x))).catch(()=>{});
+  say('Mini workout: get ready…');
+  [0,1,2].forEach(i=>later(i*1000,()=>s.tick(0)));
+  later(3000,()=>{document.body.style.background='var(--work)';s.go(0);later(600,()=>clip(v+'-go'));say('Work')});
+  [5,6,7].forEach(i=>later(i*1000,()=>s.tick(0)));
+  later(8000,()=>{document.body.style.background='var(--rest)';s.rest(0);later(700,()=>clip(v+'-rest'));say('Rest')});
+  later(11500,()=>{document.body.style.background='#fff';s.done(0);later(1300,()=>clip(v+'-done'));say('Done. How did that feel?')})}
+ if(b.id==='stop')clear();
+});
+render();
 }
 </script>
 </body>
