@@ -133,7 +133,13 @@ button{touch-action:manipulation}
 .hd{padding-top:calc(14px + env(safe-area-inset-top))}
 .run{padding-top:calc(22px + env(safe-area-inset-top))}
 .done .art{padding-top:calc(26px + env(safe-area-inset-top))}
-.run .note{font-size:16px;opacity:.85;max-width:300px}
+/* Workout screen: a fixed stack (countdown, label, figure, name, side) so nothing jumps between work and rest */
+.run .mid{justify-content:center}
+.run .stk{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}
+.run .lab{font-size:17px;opacity:.9;min-height:26px}
+.run .exn{min-height:2.2em;display:flex;align-items:flex-start;justify-content:center}
+.run .side{min-height:26px}
+.run .note{position:absolute;top:100%;left:0;right:0;font-size:16px;opacity:.85;margin:4px auto 0;max-width:300px}
 .run.paused .cd{opacity:.45}
 .toast{bottom:calc(96px + env(safe-area-inset-bottom))}
 .tip{background:#f3f6f9;border-radius:14px;padding:12px 14px;margin:22px 0 0;font-size:14px;color:#5b6b7c}
@@ -266,6 +272,12 @@ ANIM['Glute Bridge']=ANIM['Weighted Glute Bridge'];
   'Dead Bug':{d:2,f:[DBG(tab.a1,tab.a2,tab.h1,tab.h2),DBG(ext.a1,ext.a2,ext.h1,ext.h2)]},
   'Alternating Dead Bug':{d:3,f:[DBG(tab.a1,tab.a2,tab.h1,tab.h2),DBG(ext.a1,tab.a2,tab.h1,ext.h2),DBG(tab.a1,tab.a2,tab.h1,tab.h2),DBG(tab.a1,ext.a2,ext.h1,tab.h2)]},
   'Scissor Kicks':{d:1.8,f:[LY([28,41,30,27,32,13],[28,41,37,39,46,37]),LY([28,41,37,39,46,37],[28,41,30,27,32,13])]},
+  // Seen from the side, facing a wall: squat holding the ball at the chest, drive up and throw it high at the wall, catch it on the way back down
+  'Ball Wall Throws':{d:2.2,x:GROUND+'<line x1="45.5" y1="0" x2="45.5" y2="46.5" stroke="currentColor" stroke-width="2" opacity=".45"/>',
+   b:[[32,25],[34,4],[41.5,7]],f:[
+   {h:[24,18],l:[[18,33,22,22],[18,33,28,33,27,44],[18,33,27,35,25,44],[22,24,27,29,30,25]]},
+   {h:[22,7],l:[[20,28,21,11],[20,28,21,36,21,44],[20,28,23,36,24,44],[21,13,26,8,31,4]]},
+   {h:[22,7],l:[[20,28,21,11],[20,28,21,36,21,44],[20,28,23,36,24,44],[21,13,27,9,32,6]]}]},
   'Russian Twist':{d:1.6,x:GROUND,f:[{h:[20,14],l:[[24,40,22,21],[17,21,11,35,27,21],[21,40,19,30,16,38],[27,40,29,30,32,38]]},{h:[28,14],l:[[24,40,26,21],[21,21,37,35,31,21],[21,40,19,30,16,38],[27,40,29,30,32,38]]}]}
  });
  ANIM['Bicep Curl']=ANIM['Hammer Curl'];
@@ -274,7 +286,7 @@ const still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').ma
 // name, category, equipment (0 none, 1 dumbbell, 2 band, 3 band or weight), one-sided, icon pose, note
 const BANK=[
  // Within each category, variations of the same base move sit together
- ['Squat Press','fb',1,0,'press'],['Dumbbell Swing','fb',1,0,'swing'],
+ ['Squat Press','fb',1,0,'press'],['Ball Wall Throws','fb',1,0,'squat'],['Dumbbell Swing','fb',1,0,'swing'],
  ['RDL + Row','fb',1,0,'row'],['RDL + Tricep Kickback','fb',1,0,'hinge'],
  ['Plank + Row','fb',1,0,'plank'],['Man Maker','fb',1,0,'push'],
  ['Bicep Curl','arms',1,0,'curl'],['Hammer Curl','arms',1,0,'curl'],
@@ -306,7 +318,7 @@ const all=()=>BANK.concat(S.custom);
 const ex=n=>all().find(x=>x.name===n)||{name:n,custom:true};
 const fmt=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const total=(n,w,r,rd)=>n*rd*w+Math.max(0,n*rd-1)*r;
-const tlabel=s=>s%60===0?(s/60)+' min':s<60?s+'s':fmt(s);
+const tlabel=s=>s<60?s+'s':s%60===0?(s/60)+' min':fmt(s);
 const summ=f=>f.n+' exercises · '+tlabel(f.w)+' / '+tlabel(f.r)+' · '+f.rounds+' rounds · '+fmt(total(f.n,f.w,f.r,f.rounds));
 
 function ico(x,cls){
@@ -314,7 +326,9 @@ function ico(x,cls){
  const A=!still&&ANIM[x.name];
  if(A){const f=A.f.concat([A.f[0]]),dur=A.d+'s',an=(at,vals)=>'<animate attributeName="'+at+'" values="'+vals.join(';')+'" dur="'+dur+'" repeatCount="indefinite"/>';
   return '<svg class="ic '+(cls||'')+'" viewBox="0 0 48 48" aria-hidden="true"><circle cx="'+f[0].h[0]+'" cy="'+f[0].h[1]+'" r="4.2" fill="currentColor">'+an('cx',f.map(k=>k.h[0]))+an('cy',f.map(k=>k.h[1]))+'</circle>'+
-   f[0].l.map((l,i)=>'<polyline points="'+l.join(' ')+'" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">'+an('points',f.map(k=>k.l[i].join(' ')))+'</polyline>').join('')+(A.x||'')+'</svg>'}
+   f[0].l.map((l,i)=>'<polyline points="'+l.join(' ')+'" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">'+an('points',f.map(k=>k.l[i].join(' ')))+'</polyline>').join('')+(A.x||'')+
+   // Optional moving ball: one [x, y] position per frame
+   (A.b?(b=>'<circle r="3.4" fill="none" stroke="currentColor" stroke-width="2.2" cx="'+b[0][0]+'" cy="'+b[0][1]+'">'+an('cx',b.map(p=>p[0]))+an('cy',b.map(p=>p[1]))+'</circle>')(A.b.concat([A.b[0]])):'')+'</svg>'}
  const d=P[x.pose]||P.stand;
  return '<svg class="ic '+(cls||'')+'" viewBox="0 0 48 48" aria-hidden="true"><circle cx="'+d.h[0]+'" cy="'+d.h[1]+'" r="4.2" fill="currentColor"/>'+d.l.map(l=>'<polyline points="'+l.join(' ')+'" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>').join('')+'</svg>';
 }
@@ -405,7 +419,7 @@ V.home=()=>'<div class="scr">'+hd('HIIT Timer')+'<div class="bd">'+
  (standalone?'':'<div class="tip"><b>Add to your home screen:</b> in Safari, tap Share, then Add to Home Screen. It then opens full screen and works offline.</div>')+
  '</div></div>';
 
-const FIELDS=[{k:'n',t:'How many exercises?',q:[5,7,10],tm:0},{k:'w',t:'Work time',q:[30,45,60],tm:1},{k:'r',t:'Rest time',q:[10,15,30],tm:1},{k:'rounds',t:'Rounds',q:[1,3,5],tm:0}];
+const FIELDS=[{k:'n',t:'How many exercises?',q:[5,7,10],tm:0},{k:'w',t:'Work time',q:[30,45,60],tm:1},{k:'r',t:'Rest time',q:[0,10,15],tm:1},{k:'rounds',t:'Rounds',q:[1,3,5],tm:0}];
 V.setup=()=>'<div class="scr">'+hd('New workout','home')+'<div class="bd">'+
  '<div class="tot"><div>Total workout time</div><strong id="total">'+fmt(total(S.n,S.w,S.r,S.rounds))+'</strong></div>'+
  FIELDS.map(f=>{const o=S.oth[f.k]||!f.q.includes(S[f.k]);return '<div class="lbl">'+f.t+'</div><div class="opts">'+
@@ -444,19 +458,21 @@ V.preview=()=>{const f=S.favs[S.pv];return '<div class="scr">'+hd(esc(f.name),'h
  '</div><div class="ft"><button class="btn pri" data-a="favstart">Start</button></div></div>'};
 
 // ---------- Workout ----------
-function phases(){const ph=[];const N=S.slots.length;for(let rd=1;rd<=S.rounds;rd++)for(let i=0;i<N;i++){ph.push({t:'work',s:i,rd});if(!(rd===S.rounds&&i===N-1))ph.push({t:'rest',s:(i+1)%N,rd})}return ph}
+function phases(){const ph=[];const N=S.slots.length;for(let rd=1;rd<=S.rounds;rd++)for(let i=0;i<N;i++){ph.push({t:'work',s:i,rd});if(S.r>0&&!(rd===S.rounds&&i===N-1))ph.push({t:'rest',s:(i+1)%N,rd})}return ph}
 const dur=p=>p.t==='work'?S.w:S.r;
 const sname=s=>ex(s.n).name+(s.side?', '+s.side.toLowerCase()+' side':'');
 const cdT=l=>{const c=Math.max(0,Math.ceil(l));return c>=60?fmt(c):String(c)};
-const moveBlock=(s,big)=>{const x=ex(s.n);return ico(x,'big')+'<div class="exn">'+esc(x.name)+'</div>'+(s.side?'<div class="side">'+s.side+' side</div>':'')+(x.custom&&x.note?'<div class="note">'+esc(x.note)+'</div>':'')};
+// Every stage uses the same layout, so the countdown and the figure never move: only the colour and the words change
 V.run=()=>{const R=S.run;const p=R.k<0?{t:'ready'}:R.ph[R.k];
- let mid='',top='',nxt='';
- if(p.t==='ready'){top='Starting soon';mid='<div class="ph">Get ready</div><div class="mid"><div class="cd" id="cd">'+cdT(R.left)+'</div><div class="nxt">First up</div>'+moveBlock(S.slots[0])+'</div>'}
- else if(p.t==='work'){const s=S.slots[p.s];const nx=R.ph[R.k+2];top='Round '+p.rd+' of '+S.rounds+' · Exercise '+(p.s+1)+' of '+S.slots.length;
-  mid='<div class="ph">Work</div><div class="mid">'+moveBlock(s)+'<div class="cd" id="cd">'+cdT(R.left)+'</div></div>';
-  nxt=nx?'Next: '+esc(sname(S.slots[nx.s])):'Last one. Finish strong!'}
- else{const s=S.slots[p.s];top='Round '+(p.s===0?p.rd+1:p.rd)+' of '+S.rounds;
-  mid='<div class="ph">Rest</div><div class="mid"><div class="cd" id="cd">'+cdT(R.left)+'</div><div class="nxt">Next up</div>'+moveBlock(s)+'</div>'}
+ // The exercise on screen: the current one while working, otherwise the one coming up
+ let i,rd,ph,lab,nxt='';
+ if(p.t==='ready'){i=0;rd=1;ph='Get ready';lab='First up'}
+ else if(p.t==='work'){i=p.s;rd=p.rd;ph='Work';lab='';const nx=R.ph.slice(R.k+1).find(q=>q.t==='work');nxt=nx?'Next: '+esc(sname(S.slots[nx.s])):'Last one. Finish strong!'}
+ else{i=p.s;rd=p.s===0?p.rd+1:p.rd;ph='Rest';lab='Next up'}
+ const s=S.slots[i],x=ex(s.n);
+ const top='Round '+rd+' of '+S.rounds+' · Exercise '+(i+1)+' of '+S.slots.length;
+ const mid='<div class="ph">'+ph+'</div><div class="mid"><div class="stk"><div class="cd" id="cd">'+cdT(R.left)+'</div><div class="lab">'+lab+'</div>'+ico(x,'big')+
+  '<div class="exn">'+esc(x.name)+'</div><div class="side">'+(s.side?s.side+' side':'')+'</div>'+(x.custom&&x.note?'<div class="note">'+esc(x.note)+'</div>':'')+'</div></div>';
  return '<div class="run '+p.t+(R.paused?' paused':'')+'"><div class="top">'+top+'</div>'+mid+'<div class="nxt">'+nxt+'</div><div class="bar"><i id="bar"></i></div>'+
   '<div class="ctr"><button class="rb" data-a="end">End</button><button class="rb lg" data-a="pause">'+(R.paused?'Resume':'Pause')+'</button><button class="rb" data-a="skip">Skip</button></div></div>';
 };
@@ -603,7 +619,7 @@ document.addEventListener('input',e=>{
  const t=e.target;
  if(t.dataset.sh&&S.sheet){S.sheet.d[t.dataset.sh]=t.value;return}
  const k=t.dataset.in;if(!k)return;
- if(k==='w'||k==='r'){const m=+document.getElementById('o-'+k+'-m').value||0,s=+document.getElementById('o-'+k+'-s').value||0;S[k]=Math.max(1,m*60+Math.min(59,s))}
+ if(k==='w'||k==='r'){const m=+document.getElementById('o-'+k+'-m').value||0,s=+document.getElementById('o-'+k+'-s').value||0;S[k]=Math.max(k==='r'?0:1,m*60+Math.min(59,s))}
  else{const old=S[k];S[k]=Math.max(1,Math.min(40,Math.round(+t.value||1)));if(k==='n'&&S[k]!==old)S.slots=[]}
  S.saved=false;const tt=document.getElementById('total');if(tt)tt.textContent=fmt(total(S.n,S.w,S.r,S.rounds));
 });
