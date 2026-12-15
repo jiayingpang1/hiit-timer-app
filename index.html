@@ -8,40 +8,43 @@
 <link rel="manifest" href="manifest.json">
 <title>HIIT sound picker</title>
 <style>
-:root{color-scheme:light;--work:#1f6bff;--rest:#d8efd0;--ink:#0d1b2a;--one:#ff7a45}
+:root{color-scheme:light;--work:#1f6bff;--rest:#d8efd0;--ink:#0d1b2a}
 *{box-sizing:border-box}
 body{margin:0;font:17px/1.5 -apple-system,system-ui,sans-serif;color:var(--ink);background:#fff;padding:max(20px,env(safe-area-inset-top)) 16px max(28px,env(safe-area-inset-bottom));transition:background .3s}
 h1{font-size:30px;line-height:1.1;margin:6px 0 8px}
 h2{font-size:21px;margin:26px 0 4px}
 p{margin:6px 0}.mut{color:#5b6b7c;font-size:15px}
-.card{border:2px solid #e3e8ee;border-radius:18px;padding:14px;margin:12px 0}
-.card.on{border-color:var(--work);background:#f1f6ff}
-.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.top b{font-size:19px}
-.pick{min-height:40px;padding:0 14px;border-radius:10px;border:2px solid var(--work);background:#fff;color:var(--work);font:700 15px -apple-system,system-ui,sans-serif}
+.fixed{background:#f3f6f9;border-radius:14px;padding:12px 14px;margin:10px 0;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.opt{display:flex;align-items:center;gap:10px;border:2px solid #e3e8ee;border-radius:16px;padding:10px 10px 10px 14px;margin:10px 0}
+.opt.on{border-color:var(--work);background:#f1f6ff}
+.opt span{flex:1}.opt b{display:block;font-size:18px}
+button{cursor:pointer;font-family:inherit}
+.play{min-width:64px;min-height:46px;border:0;border-radius:12px;background:#eef2f7;color:var(--ink);font-weight:700;font-size:15px}
+.pick{min-height:46px;padding:0 12px;border-radius:12px;border:2px solid var(--work);background:#fff;color:var(--work);font-weight:700;font-size:15px}
 .on .pick{background:var(--work);color:#fff}
-.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
-button{cursor:pointer}
-.row button{min-height:48px;border:0;border-radius:12px;background:#eef2f7;color:var(--ink);font:600 15px -apple-system,system-ui,sans-serif}
-.big{display:block;width:100%;min-height:60px;border:0;border-radius:16px;background:var(--work);color:#fff;font:700 18px -apple-system,system-ui,sans-serif;margin-top:14px}
+.big{display:block;width:100%;min-height:60px;border:0;border-radius:16px;background:var(--work);color:#fff;font-weight:700;font-size:18px;margin-top:14px}
 #status{position:sticky;bottom:10px;background:var(--ink);color:#fff;border-radius:14px;padding:12px 14px;margin-top:18px;font-size:15px}
 </style>
 </head>
 <body>
-<h1>Choose your sounds</h1>
-<p class="mut">Play some Spotify, then try each style. Tap <b>Choose</b> on your favourite sound style and voice, then hear them together in a mini workout at the bottom.</p>
+<h1>Choose your sounds, round 2</h1>
+<p class="mut">All bell and chime tones, with no blips or ticks. Play some Spotify, tap <b>Play</b> to listen, and <b>Choose</b> one rest sound and one complete sound. Then hear your picks together at the bottom.</p>
 
-<h2>Sound effects</h2>
-<p class="mut">Each style has a 3-2-1 countdown with a start sound, a rest sound, and a workout-complete sound.</p>
-<div id="styles"></div>
+<h2>Countdown and go</h2>
+<div class="fixed"><span><b>Chime</b> <span class="mut">(your pick)</span></span><span><button class="play" data-g="1">Play</button></span></div>
+
+<h2>Rest sound</h2>
+<div id="rest"></div>
+
+<h2>Workout complete sound</h2>
+<div id="done"></div>
 
 <h2>Voice</h2>
-<p class="mut">These are the two voices built into this Windows PC. More natural voices are possible (see Claude's message).</p>
-<div id="voices"></div>
+<div class="fixed"><span><b>Zira</b> <span class="mut">(your pick)</span></span><span><button class="play" data-c="zira-rest">Play</button></span></div>
 
-<h2>Hear them together</h2>
+<h2>Hear your picks together</h2>
 <p class="mut" id="sel"></p>
-<button class="big" id="mini">Play mini workout (12s)</button>
+<button class="big" id="mini">Play mini workout (14s)</button>
 <div id="status">Ready. Start your music first.</div>
 
 <script>
@@ -49,75 +52,62 @@ button{cursor:pointer}
 const st=document.getElementById('status');const say=t=>{st.textContent=t};
 let ac=null,master=null,timers=[],srcs=[];const clips={};
 try{navigator.audioSession&&(navigator.audioSession.type='ambient')}catch(e){}
-function ctx(){if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();const c=ac.createDynamicsCompressor();c.threshold.value=-18;c.knee.value=6;c.ratio.value=6;c.attack.value=.002;c.release.value=.15;master=ac.createGain();master.gain.value=1.6;master.connect(c);c.connect(ac.destination)}if(ac.state==='suspended')ac.resume();return ac}
-const now=()=>ctx().currentTime;
-// One tone: oscillator with attack and exponential decay, optional pitch glide and vibrato
-function tone(f,d,o={}){const c=ctx(),t=now()+(o.at||0),os=c.createOscillator(),g=c.createGain();os.type=o.type||'sine';os.frequency.setValueAtTime(f,t);
- if(o.to)os.frequency.exponentialRampToValueAtTime(o.to,t+(o.glide||d));
- if(o.vib){const l=c.createOscillator(),lg=c.createGain();l.frequency.value=o.vib;lg.gain.value=o.depth||80;l.connect(lg);lg.connect(os.frequency);l.start(t);l.stop(t+d+.05)}
- let out=os;if(o.lp){const f2=c.createBiquadFilter();f2.type='lowpass';f2.frequency.value=o.lp;os.connect(f2);out=f2}
- out.connect(g);g.connect(master);const pk=o.gain||.5;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+(o.att||.005));
- if(o.hold)g.gain.setValueAtTime(pk,t+o.hold);g.gain.exponentialRampToValueAtTime(.0008,t+d);os.start(t);os.stop(t+d+.05)}
-// Short filtered noise burst, for ticks and woodblocks
-function noise(d,o={}){const c=ctx(),t=now()+(o.at||0),n=Math.floor(c.sampleRate*d),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;
- const s=c.createBufferSource();s.buffer=b;const f=c.createBiquadFilter();f.type=o.ft||'bandpass';f.frequency.value=o.f||2000;f.Q.value=o.q||4;const g=c.createGain();
- s.connect(f);f.connect(g);g.connect(master);g.gain.setValueAtTime(o.gain||.8,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.start(t)}
-function bell(f,at,gain){[[1,1,1.6],[2.76,.45,.9],[5.4,.22,.5],[8.9,.1,.3]].forEach(([m,g,d])=>tone(f*m,d,{at,gain:(gain||.45)*g,att:.003}))}
+function ctx(){if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();const c=ac.createDynamicsCompressor();c.threshold.value=-18;c.knee.value=6;c.ratio.value=6;c.attack.value=.002;c.release.value=.2;master=ac.createGain();master.gain.value=1.6;master.connect(c);c.connect(ac.destination)}if(ac.state==='suspended')ac.resume();return ac}
+function tone(f,d,o={}){const c=ctx(),t=c.currentTime+(o.at||0),os=c.createOscillator(),g=c.createGain();os.type=o.type||'sine';os.frequency.setValueAtTime(f,t);
+ os.connect(g);g.connect(master);const pk=o.gain||.4;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+(o.att||.004));g.gain.exponentialRampToValueAtTime(.0008,t+d);os.start(t);os.stop(t+d+.05)}
+// Chime: fundamental plus soft octave and fifth-above-octave partials, like a struck metal bar
+function chime(f,at,d,gain){gain=gain||.42;d=d||1.2;tone(f,d,{at,gain});tone(f*2,d*.6,{at,gain:gain*.22});tone(f*3,d*.35,{at,gain:gain*.07})}
+// Bell: inharmonic partials for a rounder, ringing tone
+function bell(f,at,d,gain){gain=gain||.4;d=d||2;[[1,1,1],[2.01,.35,.7],[2.76,.22,.5],[5.4,.08,.25]].forEach(([m,g,k])=>tone(f*m,d*k,{at,gain:gain*g,att:.003}))}
+// Bowl: two slightly detuned sines that shimmer, with a soft swell
+function bowl(f,at,d,gain){gain=gain||.38;d=d||3;tone(f,d,{at,gain,att:.06});tone(f*1.004,d,{at,gain:gain*.8,att:.06});tone(f*2.71,d*.4,{at,gain:gain*.12,att:.04})}
 
-const STYLES=[
- {k:'chime',n:'Chime',d:'Soft bell tones. Calm but clear.',
-  tick:at=>{tone(880,.35,{at,gain:.45});tone(1760,.25,{at,gain:.12})},
-  go:at=>{tone(1047,.6,{at,gain:.5});tone(2094,.4,{at,gain:.12});tone(1568,.8,{at:(at||0)+.13,gain:.5});tone(3136,.5,{at:(at||0)+.13,gain:.1})},
-  rest:at=>{tone(784,.6,{at,gain:.45});tone(523,.9,{at:(at||0)+.16,gain:.45})},
-  done:at=>{[523,659,784,1047].forEach((f,i)=>tone(f,i===3?1.4:.5,{at:(at||0)+i*.14,gain:.45}))}},
- {k:'bell',n:'Boxing bell',d:'Woodblock countdown and a ringing gym bell.',
-  tick:at=>{noise(.05,{at,f:1800,q:6,gain:1});tone(1700,.06,{at,gain:.3})},
-  go:at=>bell(880,at),
-  rest:at=>{bell(700,at,.35);bell(700,(at||0)+.32,.35)},
-  done:at=>{bell(880,at);bell(880,(at||0)+.3);bell(880,(at||0)+.6)}},
- {k:'digital',n:'Digital',d:'Clean, modern blips, like a smartwatch.',
-  tick:at=>tone(1250,.1,{at,gain:.45,to:1000,glide:.08}),
-  go:at=>tone(800,.35,{at,gain:.35,type:'square',lp:3000,to:1700,glide:.25,hold:.2}),
-  rest:at=>tone(1300,.4,{at,gain:.3,type:'square',lp:2500,to:600,glide:.3,hold:.22}),
-  done:at=>{[880,1175,1568].forEach((f,i)=>tone(f,i===2?.6:.15,{at:(at||0)+i*.15,gain:.4,type:'square',lp:3000}))}},
- {k:'whistle',n:'Coach whistle',d:'Clock ticks and a sports whistle.',
-  tick:at=>noise(.025,{at,ft:'highpass',f:3500,q:1,gain:1.2}),
-  go:at=>{tone(2900,.55,{at,gain:.35,vib:28,depth:140,hold:.4,att:.02});noise(.5,{at,f:2900,q:3,gain:.25})},
-  rest:at=>{tone(660,.4,{at,gain:.35,type:'triangle'});tone(495,.6,{at:(at||0)+.28,gain:.35,type:'triangle'})},
-  done:at=>{const w=(a,d)=>{tone(2900,d,{at:a,gain:.35,vib:28,depth:140,hold:d-.08,att:.02});noise(d,{at:a,f:2900,q:3,gain:.22})};w(at||0,.25);w((at||0)+.35,.25);w((at||0)+.7,.8)}}
+const N={C5:523.25,D5:587.33,E5:659.25,G5:783.99,A5:880,C6:1046.5,D6:1174.66,E6:1318.51,G6:1567.98,A6:1760,C7:2093};
+const GO={tick:at=>chime(880,at,.45,.42),go:at=>{chime(1046.5,at,.8,.45);chime(1567.98,(at||0)+.13,1,.45)}};
+const REST=[
+ {k:'pair',n:'Falling pair',d:'Your current one, for comparison.',p:at=>{chime(N.G5,at,.7);chime(N.C5,(at||0)+.16,1)}},
+ {k:'single',n:'Soft single bell',d:'One warm, ringing bell. Simple and calm.',p:at=>bell(N.A5,at,2.2,.42)},
+ {k:'cascade',n:'Gentle cascade',d:'Three soft chimes stepping down.',p:at=>[N.E6,N.C6,N.A5].forEach((f,i)=>chime(f,(at||0)+i*.17,1.1,.36))},
+ {k:'bowl',n:'Singing bowl',d:'A low, shimmering tone. The most relaxing.',p:at=>bowl(N.A5/2*1.0,at,3,.42)},
+ {k:'windchime',n:'Wind chimes',d:'A light sprinkle of high chimes.',p:at=>[N.E6,N.A6,N.D6,N.G6,N.C6].forEach((f,i)=>chime(f,(at||0)+[0,.09,.21,.3,.44][i],.9,.26))},
+ {k:'twotone',n:'Two-tone bell',d:'A doorbell-style "ding-dong", lower and softer.',p:at=>{bell(N.E5,at,1.6,.4);bell(N.C5,(at||0)+.38,2,.4)}}
 ];
-const VOICES=[{k:'zira',n:'Zira',d:'Female, American.'},{k:'david',n:'David',d:'Male, American.'}];
-let sStyle='chime',sVoice='zira';
-try{const s=JSON.parse(localStorage.getItem('pick')||'{}');if(s.st)sStyle=s.st;if(s.v)sVoice=s.v}catch(e){}
+const DONE=[
+ {k:'arp',n:'Rising arpeggio',d:'Your current one, for comparison.',p:at=>[N.C5,N.E5,N.G5,N.C6].forEach((f,i)=>chime(f,(at||0)+i*.14,i===3?1.4:.5))},
+ {k:'fanfare',n:'Chime fanfare',d:'Quick rise, then a full ringing chord.',p:at=>{const a=at||0;[N.G5,N.C6,N.E6].forEach((f,i)=>chime(f,a+i*.11,.45,.36));[N.C6,N.E6,N.G6,N.C7].forEach(f=>chime(f,a+.42,2.2,.3))}},
+ {k:'peal',n:'Victory bells',d:'A peal of church-style bells.',p:at=>{const a=at||0;[N.C6,N.A5,N.G5,N.E5,N.G5,N.C6].forEach((f,i)=>bell(f,a+i*.2,1.6,.32));bell(N.C6,a+1.25,2.6,.4);bell(N.E6,a+1.25,2.6,.25)}},
+ {k:'sparkle',n:'Sparkle',d:'A fast glittering run up to a shimmering finish.',p:at=>{const a=at||0;[N.C6,N.D6,N.E6,N.G6,N.A6,N.C7].forEach((f,i)=>chime(f,a+i*.06,.6,.24));bowl(N.C6,a+.42,2.6,.3);chime(N.G6,a+.42,2.2,.22)}},
+ {k:'musicbox',n:'Music box',d:'A short, cheerful "level complete" tune.',p:at=>{const a=at||0;[[N.C6,0],[N.E6,.16],[N.G6,.32],[N.E6,.48],[N.G6,.64],[N.C7,.82]].forEach(([f,t],i)=>chime(f,a+t,i===5?1.8:.45,.34))}},
+ {k:'gong',n:'Big finish',d:'A deep bell with a bright chord ringing over it.',p:at=>{const a=at||0;bell(N.C5/2,a,3,.5);[N.C6,N.E6,N.G6].forEach((f,i)=>chime(f,a+.05+i*.04,2.4,.24))}}
+];
+let pr='single',pd='fanfare';
+try{const s=JSON.parse(localStorage.getItem('pick2')||'{}');if(s.r)pr=s.r;if(s.d)pd=s.d}catch(e){}
 
 async function load(n){if(clips[n])return clips[n];const r=await fetch('audio/'+n+'.wav');const b=await r.arrayBuffer();clips[n]=await new Promise((ok,bad)=>ctx().decodeAudioData(b,ok,bad));return clips[n]}
 async function clip(n){try{const s=ctx().createBufferSource();s.buffer=await load(n);s.connect(master);s.start();srcs.push(s)}catch(e){say('Clip failed: '+e.message)}}
 function clear(){timers.forEach(clearTimeout);timers=[];srcs.forEach(s=>{try{s.stop()}catch(e){}});srcs=[];document.body.style.background='#fff'}
 const later=(ms,fn)=>timers.push(setTimeout(fn,ms));
-const S=k=>STYLES.find(s=>s.k===k);
-
+const row=(o,sel,kind)=>'<div class="opt'+(o.k===sel?' on':'')+'"><span><b>'+o.n+'</b><span class="mut">'+o.d+'</span></span><button class="play" data-'+kind+'="'+o.k+'">Play</button><button class="pick" data-pick'+kind+'="'+o.k+'">'+(o.k===sel?'Chosen':'Choose')+'</button></div>';
 function render(){
- document.getElementById('styles').innerHTML=STYLES.map(s=>'<div class="card'+(s.k===sStyle?' on':'')+'"><div class="top"><span><b>'+s.n+'</b><br><span class="mut">'+s.d+'</span></span><button class="pick" data-st="'+s.k+'">'+(s.k===sStyle?'Chosen':'Choose')+'</button></div>'+
-  '<div class="row"><button data-p="'+s.k+':count">3-2-1, go</button><button data-p="'+s.k+':rest">Rest</button><button data-p="'+s.k+':done">Complete</button></div></div>').join('');
- document.getElementById('voices').innerHTML=VOICES.map(v=>'<div class="card'+(v.k===sVoice?' on':'')+'"><div class="top"><span><b>'+v.n+'</b><br><span class="mut">'+v.d+'</span></span><button class="pick" data-v="'+v.k+'">'+(v.k===sVoice?'Chosen':'Choose')+'</button></div>'+
-  '<div class="row"><button data-c="'+v.k+'-go">"Go!"</button><button data-c="'+v.k+'-rest">"Rest…"</button><button data-c="'+v.k+'-done">"Complete"</button></div></div>').join('');
- document.getElementById('sel').textContent='Your picks: '+S(sStyle).n+' + '+VOICES.find(v=>v.k===sVoice).n+'.';
- try{localStorage.setItem('pick',JSON.stringify({st:sStyle,v:sVoice}))}catch(e){}
+ document.getElementById('rest').innerHTML=REST.map(o=>row(o,pr,'r')).join('');
+ document.getElementById('done').innerHTML=DONE.map(o=>row(o,pd,'d')).join('');
+ document.getElementById('sel').textContent='Your picks: Chime countdown + '+REST.find(o=>o.k===pr).n+' + '+DONE.find(o=>o.k===pd).n+' + Zira.';
+ try{localStorage.setItem('pick2',JSON.stringify({r:pr,d:pd}))}catch(e){}
 }
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.st){sStyle=b.dataset.st;render();return}
- if(b.dataset.v){sVoice=b.dataset.v;render();return}
- if(b.dataset.p){clear();const [k,what]=b.dataset.p.split(':'),s=S(k);
-  if(what==='count'){s.tick(0);s.tick(1);s.tick(2);s.go(3);say(s.n+': 3-2-1, go')}else{s[what](0);say(s.n+': '+(what==='rest'?'rest':'workout complete'))}return}
- if(b.dataset.c){clear();clip(b.dataset.c);say('Voice: '+b.textContent);return}
- if(b.id==='mini'){clear();const s=S(sStyle),v=sVoice;Promise.all(['go','rest','done'].map(x=>load(v+'-'+x))).catch(()=>{});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.pickr){pr=d.pickr;render();return}
+ if(d.pickd){pd=d.pickd;render();return}
+ if(d.r){clear();const o=REST.find(x=>x.k===d.r);o.p(0);say('Rest: '+o.n);return}
+ if(d.d){clear();const o=DONE.find(x=>x.k===d.d);o.p(0);say('Complete: '+o.n);return}
+ if(d.g){clear();GO.tick(0);GO.tick(1);GO.tick(2);GO.go(3);say('Chime: 3-2-1, go');return}
+ if(d.c){clear();clip(d.c);say('Zira');return}
+ if(b.id==='mini'){clear();const R=REST.find(o=>o.k===pr),D=DONE.find(o=>o.k===pd);['zira-go','zira-rest','zira-done'].forEach(n=>load(n).catch(()=>{}));
   say('Mini workout: get ready…');
-  [0,1,2].forEach(i=>later(i*1000,()=>s.tick(0)));
-  later(3000,()=>{document.body.style.background='var(--work)';s.go(0);later(600,()=>clip(v+'-go'));say('Work')});
-  [5,6,7].forEach(i=>later(i*1000,()=>s.tick(0)));
-  later(8000,()=>{document.body.style.background='var(--rest)';s.rest(0);later(700,()=>clip(v+'-rest'));say('Rest')});
-  later(11500,()=>{document.body.style.background='#fff';s.done(0);later(1300,()=>clip(v+'-done'));say('Done. How did that feel?')})}
- if(b.id==='stop')clear();
+  [0,1,2].forEach(i=>later(i*1000,()=>GO.tick(0)));
+  later(3000,()=>{document.body.style.background='var(--work)';GO.go(0);later(700,()=>clip('zira-go'));say('Work')});
+  [5,6,7].forEach(i=>later(i*1000,()=>GO.tick(0)));
+  later(8000,()=>{document.body.style.background='var(--rest)';R.p(0);later(900,()=>clip('zira-rest'));say('Rest: '+R.n)});
+  later(12000,()=>{document.body.style.background='#fff';D.p(0);later(1800,()=>clip('zira-done'));say('Complete: '+D.n)})}
 });
 render();
 }
