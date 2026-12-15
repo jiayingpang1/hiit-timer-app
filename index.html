@@ -524,7 +524,7 @@ V.run=()=>{const R=S.run;const p=R.k<0?{t:'ready'}:R.ph[R.k];
  const top='Round '+rd+' of '+S.rounds+' · Exercise '+(i+1)+' of '+S.slots.length;
  const mid='<div class="ph">'+ph+'</div><div class="mid"><div class="stk"><div class="cd" id="cd">'+cdT(R.left)+'</div><div class="lab">'+lab+'</div>'+ico(x,'big')+
   '<div class="exn">'+esc(x.name)+'</div><div class="side">'+(s.side?s.side+' side':'')+'</div>'+(x.custom&&x.note?'<div class="note">'+esc(x.note)+'</div>':'')+'</div></div>';
- return '<div class="run '+p.t+(R.paused?' paused':'')+'"><div class="top">'+top+'</div>'+mid+'<div class="nxt">'+nxt+'</div><div class="bar"><i id="bar"></i></div>'+
+ return '<div class="run '+p.t+(R.paused?' paused':'')+'"><div class="top">'+top+'</div>'+mid+'<div class="nxt">'+(R.away?'<b>Paused while you were away.</b> Tap Resume to carry on.':nxt)+'</div><div class="bar"><i id="bar"></i></div>'+
   '<div class="ctr"><button class="rb" data-a="end">End</button><button class="rb lg" data-a="pause">'+(R.paused?'Resume':'Pause')+'</button><button class="rb" data-a="skip">Skip</button></div></div>';
 };
 
@@ -579,7 +579,11 @@ function toast(t){S.toast=t;render();clearTimeout(toastT);toastT=setTimeout(()=>
 // ---------- Timer ----------
 let timer=null,wake=null;
 function keepAwake(){try{if(navigator.wakeLock&&S.run&&document.visibilityState==='visible')navigator.wakeLock.request('screen').then(w=>{wake=w}).catch(()=>{})}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.run){keepAwake();if(ac&&ac.state!=='running')resume()}});
+// Leaving the app (another app, home screen, screen lock) pauses the workout, because iPhone stops the sounds in the background.
+// Pulling down notifications or Control Centre doesn't hide the page, so the workout keeps running then.
+function autoPause(){const R=S.run;if(!R||S.screen!=='run')return;if(!R.paused){R.paused=true;R.away=true;stopVoice();render()}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')autoPause();else if(S.run){keepAwake();if(ac&&ac.state!=='running')resume()}});
+window.addEventListener('pagehide',autoPause);
 function startRun(){
  ctx(); // must happen on the Start tap so the iPhone allows sound
  S.run={ph:phases(),k:-1,left:5,paused:false,last:performance.now()};
@@ -634,7 +638,7 @@ function act(a,v){
  case 'ren':S.sheet={t:'ren',i:+v,d:{name:S.favs[+v].name}};break;
  case 'del':S.sheet={t:'del',i:+v};break;
  case 'end':S.sheet={t:'end'};break;
- case 'pause':S.run.paused=!S.run.paused;if(S.run.paused)stopVoice();else ctx();break;
+ case 'pause':S.run.paused=!S.run.paused;S.run.away=false;if(S.run.paused)stopVoice();else ctx();break;
  case 'skip':ctx();next(0,true);return;
  case 'yn':{const [k,val]=v.split(':');sh.d[k]=+val;break}
  case 'close':S.sheet=null;break;
