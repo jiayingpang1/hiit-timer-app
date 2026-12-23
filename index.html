@@ -140,6 +140,8 @@ button{touch-action:manipulation}
 .run .exn{min-height:2.2em;display:flex;align-items:flex-start;justify-content:center}
 .run .side{min-height:26px}
 .run .note{position:absolute;top:100%;left:0;right:0;font-size:16px;opacity:.85;margin:4px auto 0;max-width:300px}
+/* Short phones (e.g. iPhone SE): a slightly smaller stack so the how-to line never runs into "Next" */
+@media(max-height:740px){.run .ph{font-size:32px;margin-top:8px}.cd{font-size:96px}.run .big{width:100px;height:100px}.run .exn{font-size:26px}.run .note{font-size:14px}}
 .run.paused .cd{opacity:.45}
 .toast{bottom:calc(96px + env(safe-area-inset-bottom))}
 .tip{background:#f3f6f9;border-radius:14px;padding:12px 14px;margin:22px 0 0;font-size:14px;color:#5b6b7c}
@@ -153,7 +155,7 @@ button{touch-action:manipulation}
 <div id="app"></div>
 <script>
 {
-const CATS=[['fb','Full body'],['arms','Arms & upper body'],['legs','Legs & glutes'],['abs','Abs & core'],['cardio','Cardio']];
+const CATS=[['fb','Full body'],['arms','Arms & upper body'],['legs','Legs & glutes'],['abs','Abs & core'],['cardio','Cardio'],['st','Stretches']];
 const P={
  stand:{h:[24,7],l:[[24,11,24,28],[24,28,19,44],[24,28,29,44],[24,15,18,27],[24,15,30,27]]},
  press:{h:[24,11],l:[[24,15,24,30],[24,30,19,44],[24,30,29,44],[24,17,18,4],[24,17,30,4]]},
@@ -290,6 +292,52 @@ ANIM['Glute Bridge']=ANIM['Weighted Glute Bridge'];
   'Russian Twist':{d:1.6,x:GROUND,f:[{h:[20,14],l:[[24,40,22,21],[17,21,11,35,27,21],[21,40,19,30,16,38],[27,40,29,30,32,38]]},{h:[28,14],l:[[24,40,26,21],[21,21,37,35,31,21],[21,40,19,30,16,38],[27,40,29,30,32,38]]}]}
  });
  ANIM['Bicep Curl']=ANIM['Hammer Curl'];
+ // v6: lunge combos. Side view: stand, step back into the lunge, step back up, then curl or press, and back down.
+ const LS=a=>({h:[22,7],l:[[22,11,22,27],[22,27,22,36,22,44],[22,27,23,36,23,44],a]});
+ const LL=a=>({h:[22,9],l:[[22,13,22,29],[22,29,31,33,31,44],[22,29,14,39,7,43],a]});
+ // v6: stretches. sp eases in and out instead of the steady beat; HOLD eases into the stretch, holds it, then eases back out.
+ // bg is drawn behind the figure (the mat for the twist, which is seen from above).
+ const HOLD=(a,b)=>[a,b,b];
+ const MAT='<rect x="8" y="1.5" width="32" height="45" rx="4" fill="currentColor" opacity=".1"/>';
+ const TWA=[[24,12.5,24,29],[24,16,17,16,10,16],[24,16,31,16,38,16]];
+ const TW0={h:[24,8],l:TWA.concat([[24,29,22.5,37,22,45],[24,29,25.5,37,26,45]])},TWR={h:[23.5,8],l:TWA.concat([[24,29,33,35,27,42],[24,30,35,38,29,45]])},TWL={h:[24.5,8],l:TWA.concat([[24,29,15,35,21,42],[24,30,13,38,19,45]])};
+ Object.assign(ANIM,{
+  'Lunge + Curl':{d:3.2,f:[LS([22,15,22,21,22,27]),LL([22,17,22,23,22,29]),LS([22,15,22,21,22,27]),LS([22,15,22,22,27,16.5])]},
+  'Lunge + Press':{d:3.2,f:[LS([22,15,27,19,27,12]),LL([22,17,27,21,27,14]),LS([22,15,27,19,27,12]),LS([22,15,26.5,9,27,1.5])]},
+  // Side view: front shin across the mat, back leg long; sit tall, then fold forward
+  'Pigeon':{sp:1,d:4.4,x:GROUND,f:HOLD(
+   {h:[26,17.6],l:[[26,38,15,42,25,44.5],[26,38,46,43],[26,38,26,22],[26,25,19,32,15,40]]},
+   {h:[9.1,31.5],l:[[26,38,15,42,25,44.5],[26,38,46,43],[26,38,13,33],[16,34,11,42,4,42]]})},
+  'Kneeling Hip Flexor':{sp:1,d:4,x:GROUND,f:HOLD(
+   {h:[31,14.6],l:[[32,35,38,44,47,44],[32,35,21,35,21,44],[32,35,31,19],[31,22,36,27,32,33]]},
+   {h:[29,16.6],l:[[29,37,38,44,47,44],[29,37,19,36,20,44],[29,37,29,21],[29,24,34,29,30,35]]})},
+  // Front view: soles together, knees drop towards the floor
+  'Butterfly':{sp:1,d:3.6,x:GROUND,f:HOLD(
+   {h:[24,15.6],l:[[24,36,24,20],[24,37,10,36,22,44],[24,37,38,36,26,44],[24,23,16,28,11,34],[24,23,32,28,37,34]]},
+   {h:[24,15.6],l:[[24,36,24,20],[24,37,9,42,22,44],[24,37,39,42,26,44],[24,23,15,31,10,39],[24,23,33,31,38,39]]})},
+  // Side view: legs straight, toes up, fold forward to the toes
+  'Seated Hamstring Stretch':{sp:1,d:4.4,x:GROUND,f:HOLD(
+   {h:[16,21.6],l:[[16,26,16,44],[16,44,30,44,43,44,43,39],[16,29,23,33,29,36]]},
+   {h:[33.7,31.3],l:[[30,34,16,44],[16,44,30,44,43,44,43,39],[28,35.5,35,38,41,39.5]]})},
+  // Front view: one leg out to the side, other foot tucked in; lean over the straight leg, top arm overhead
+  'Seated Side Stretch':{sp:1,d:4.4,x:GROUND,f:HOLD(
+   {h:[24,17.6],l:[[24,40,24,22],[24,41,35,42,45,42],[24,41,10,37,19,44],[24,25,18,32,16,39],[24,25,30,32,32,39]]},
+   {h:[37.5,24],l:[[24,40,34.5,27.5],[24,41,35,42,45,42],[24,41,10,37,19,44],[33,29.5,30,19.5,42,16.5],[33,29.5,38,35,42,40]]})},
+  // Side view: from all fours, sit back onto the heels with the arms long
+  "Child's Pose":{sp:1,d:4.4,x:GROUND,f:HOLD(
+   {h:[9,25],l:[[13,28,23.5,28,34,28],[13,28,13,36,13,44],[34,28,33,43,41,44]]},
+   {h:[13.5,41.5],l:[[18,40,27,32,37,33],[18,40,10,43.5,3,44],[37,33,28,44,40,44.5]]})},
+  // Side view on all fours: back rounds up with the head down, then dips with the head up (no hold: it flows)
+  'Cat-Cow':{sp:1,d:4,x:GROUND,f:[
+   {h:[9,30],l:[[13,29,23.5,22,34,28],[13,29,13,44],[34,28,33,43,41,44]]},
+   {h:[9.5,23.5],l:[[13,28,23.5,32,34,28],[13,28,13,44],[34,28,33,43,41,44]]}]},
+  // Seen from above on a mat: arms wide, knees drop right, hold, back through the middle, drop left, hold
+  'Lying Spinal Twist':{sp:1,d:7,bg:MAT,f:[TW0,TWR,TWR,TW0,TWL,TWL]},
+  // Side view: lying face down, press the chest up, hips stay down
+  'Cobra':{sp:1,d:4.4,x:GROUND,f:HOLD(
+   {h:[6,40.5],l:[[10,42,30,43],[30,43,45,44],[10,42,16,37,13,44]]},
+   {h:[9.5,27],l:[[13,30,28,43],[28,43,45,44],[13,30,13.5,37,13,44]]})}
+ });
 }
 const still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 // name, category, equipment (0 none, 1 dumbbells, 2 band or ankle weights, 3 band or weight, 4 weighted ball), one-sided, icon pose
@@ -297,6 +345,7 @@ const BANK=[
  // Within each category, variations of the same base move sit together
  ['Squat Press','fb',1,0,'press'],['Ball Wall Throws','fb',4,0,'squat'],['Dumbbell Swing','fb',1,0,'swing'],
  ['RDL + Row','fb',1,0,'row'],['RDL + Tricep Kickback','fb',1,0,'hinge'],
+ ['Lunge + Curl','fb',1,0,'lunge','Step back into a lunge, then curl as you rise. Switch legs each rep.'],['Lunge + Press','fb',1,0,'lunge','Weights at your shoulders. Lunge back, then press up as you rise.'],
  ['Plank + Row','fb',1,0,'plank'],['Man Maker','fb',1,0,'push'],
  ['Bicep Curl','arms',1,0,'curl'],['Hammer Curl','arms',1,0,'curl'],
  ['Shoulder Press','arms',1,0,'press'],['Lateral Raise','arms',1,0,'tee'],['Around the Worlds','arms',1,0,'tee'],['Elbows-Together Raise','arms',1,0,'press'],['Serve the Platter','arms',1,0,'curl'],
@@ -311,8 +360,18 @@ const BANK=[
  ['Leg Raise','abs',0,0,'back'],['Flutter Kicks','abs',0,0,'back'],['Scissor Kicks','abs',0,0,'back'],
  ['Dead Bug','abs',0,0,'bug'],['Alternating Dead Bug','abs',0,0,'bug'],['Bird Dog','abs',0,0,'birddog'],
  ['Plank','abs',0,0,'forearm'],['Side Plank','abs',0,1,'side'],['Side Plank Hip Dips','abs',0,1,'side'],['Plank Pikes','abs',0,0,'pike'],['Down Dog Toe Touch','abs',0,0,'pike'],['Inchworm','abs',0,0,'pike'],
- ['Burpees','cardio',0,0,'jump'],['Squat Jumps','cardio',0,0,'squat'],['High Knees','cardio',0,0,'run'],['Mountain Climbers','cardio',0,0,'climb']
-].map(a=>({name:a[0],cat:a[1],eq:a[2],one:!!a[3],pose:a[4]}));
+ ['Burpees','cardio',0,0,'jump'],['Squat Jumps','cardio',0,0,'squat'],['High Knees','cardio',0,0,'run'],['Mountain Climbers','cardio',0,0,'climb'],
+ // Stretches: the figure is drawn from ANIM, and the last item is the how-to line on the workout screen
+ ['Pigeon','st',0,1,'','Front shin across the mat, back leg long. Sit tall, then fold forward.'],
+ ['Kneeling Hip Flexor','st',0,1,'','Half-kneel. Squeeze the back glute and shift your hips forward.'],
+ ['Butterfly','st',0,0,'','Soles of the feet together. Hold your feet and let the knees drop.'],
+ ['Seated Hamstring Stretch','st',0,0,'','Legs straight, toes up. Keep your back long and reach for your toes.'],
+ ['Seated Side Stretch','st',0,1,'','One leg out to the side. Lean over it and reach your top arm overhead.'],
+ ["Child's Pose",'st',0,0,'','From all fours, sit back on your heels and stretch your arms long.'],
+ ['Cat-Cow','st',0,0,'','On all fours. Round your back up, then let your belly drop. Flow slowly.'],
+ ['Lying Spinal Twist','st',0,0,'','On your back, arms wide. Let your knees drop slowly side to side.'],
+ ['Cobra','st',0,0,'','Face down, hands under your shoulders. Press your chest up, hips down.']
+].map(a=>({name:a[0],cat:a[1],eq:a[2],one:!!a[3],pose:a[4],note:a[5]||''}));
 
 const R2=(n)=>[{n,side:'Right'},{n,side:'Left'}];
 const SAMPLES=[
@@ -337,15 +396,16 @@ const summ=f=>f.n+' exercises · '+tlabel(f.w)+' / '+tlabel(f.r)+' · '+rnds(f.r
 function ico(x,cls){
  if(x.custom)return '<span class="newt">NEW</span>';
  const A=!still&&ANIM[x.name];
- if(A){const f=A.f.concat([A.f[0]]),dur=A.d+'s',an=(at,vals)=>'<animate attributeName="'+at+'" values="'+vals.join(';')+'" dur="'+dur+'" repeatCount="indefinite"/>';
-  return '<svg class="ic '+(cls||'')+'" viewBox="0 0 48 48" aria-hidden="true"><circle cx="'+f[0].h[0]+'" cy="'+f[0].h[1]+'" r="4.2" fill="currentColor">'+an('cx',f.map(k=>k.h[0]))+an('cy',f.map(k=>k.h[1]))+'</circle>'+
+ if(A){const f=A.f.concat([A.f[0]]),dur=A.d+'s',an=(at,vals)=>'<animate attributeName="'+at+'" values="'+vals.join(';')+'" dur="'+dur+'" repeatCount="indefinite"'+(A.sp?' calcMode="spline" keySplines="'+vals.slice(1).map(()=>'.45 0 .55 1').join(';')+'"':'')+'/>';
+  return '<svg class="ic '+(cls||'')+'" viewBox="0 0 48 48" aria-hidden="true">'+(A.bg||'')+'<circle cx="'+f[0].h[0]+'" cy="'+f[0].h[1]+'" r="4.2" fill="currentColor">'+an('cx',f.map(k=>k.h[0]))+an('cy',f.map(k=>k.h[1]))+'</circle>'+
    f[0].l.map((l,i)=>'<polyline points="'+l.join(' ')+'" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">'+an('points',f.map(k=>k.l[i].join(' ')))+'</polyline>').join('')+(A.x||'')+
    // Optional moving object, one [x, y] centre per frame: a ball (ring), or a dumbbell seen side-on (bt:'db')
    (A.b?(b=>A.bt==='db'?
     '<rect width="8" height="3.4" rx="1.2" fill="currentColor" x="'+(b[0][0]-4)+'" y="'+(b[0][1]-1.7)+'">'+an('x',b.map(p=>p[0]-4))+an('y',b.map(p=>p[1]-1.7))+'</rect>':
     '<circle r="3.4" fill="none" stroke="currentColor" stroke-width="2.2" cx="'+b[0][0]+'" cy="'+b[0][1]+'">'+an('cx',b.map(p=>p[0]))+an('cy',b.map(p=>p[1]))+'</circle>')(A.b.concat([A.b[0]])):'')+'</svg>'}
- const d=P[x.pose]||P.stand;
- return '<svg class="ic '+(cls||'')+'" viewBox="0 0 48 48" aria-hidden="true"><circle cx="'+d.h[0]+'" cy="'+d.h[1]+'" r="4.2" fill="currentColor"/>'+d.l.map(l=>'<polyline points="'+l.join(' ')+'" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>').join('')+'</svg>';
+ // Still figure (reduced motion): the icon pose, or for moves with no pose, the stretched (or first) frame of the animation
+ const N=!P[x.pose]&&ANIM[x.name],d=P[x.pose]||(N?N.f[N.sp?1:0]:P.stand);
+ return '<svg class="ic '+(cls||'')+'" viewBox="0 0 48 48" aria-hidden="true">'+(N&&N.bg||'')+'<circle cx="'+d.h[0]+'" cy="'+d.h[1]+'" r="4.2" fill="currentColor"/>'+d.l.map(l=>'<polyline points="'+l.join(' ')+'" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>').join('')+(N&&N.x||'')+'</svg>';
 }
 // Hand-position badge: a fist gripping a dumbbell. Bicep curl = handle across (palms up); hammer curl = handle upright (palms facing in).
 const SK='fill="#f6c9a8" stroke="#3b2a20" stroke-width="1.1" stroke-linejoin="round"',DBF='fill="#5b6b7c"';
@@ -518,12 +578,12 @@ V.run=()=>{const R=S.run;const p=R.k<0?{t:'ready'}:R.ph[R.k];
  // The exercise on screen: the current one while working, otherwise the one coming up
  let i,rd,ph,lab,nxt='';
  if(p.t==='ready'){i=0;rd=1;ph='Get ready';lab='First up'}
- else if(p.t==='work'){i=p.s;rd=p.rd;ph='Work';lab='';const nx=R.ph.slice(R.k+1).find(q=>q.t==='work');nxt=nx?'Next: '+esc(sname(S.slots[nx.s])):'Last one. Finish strong!'}
+ else if(p.t==='work'){i=p.s;rd=p.rd;ph=ex(S.slots[p.s].n).cat==='st'?'Stretch':'Work';lab='';const nx=R.ph.slice(R.k+1).find(q=>q.t==='work');nxt=nx?'Next: '+esc(sname(S.slots[nx.s])):'Last one. Finish strong!'}
  else{i=p.s;rd=p.s===0?p.rd+1:p.rd;ph='Rest';lab='Next up'}
  const s=S.slots[i],x=ex(s.n);
  const top='Round '+rd+' of '+S.rounds+' · Exercise '+(i+1)+' of '+S.slots.length;
  const mid='<div class="ph">'+ph+'</div><div class="mid"><div class="stk"><div class="cd" id="cd">'+cdT(R.left)+'</div><div class="lab">'+lab+'</div>'+ico(x,'big')+
-  '<div class="exn">'+esc(x.name)+'</div><div class="side">'+(s.side?s.side+' side':'')+'</div>'+(x.custom&&x.note?'<div class="note">'+esc(x.note)+'</div>':'')+'</div></div>';
+  '<div class="exn">'+esc(x.name)+'</div><div class="side">'+(s.side?s.side+' side':'')+'</div>'+(x.note?'<div class="note">'+esc(x.note)+'</div>':'')+'</div></div>';
  return '<div class="run '+p.t+(R.paused?' paused':'')+'"><div class="top">'+top+'</div>'+mid+'<div class="nxt">'+(R.away?'<b>Paused while you were away.</b> Tap Resume to carry on.':nxt)+'</div><div class="bar"><i id="bar"></i></div>'+
   '<div class="ctr"><button class="rb" data-a="end">End</button><button class="rb lg" data-a="pause">'+(R.paused?'Resume':'Pause')+'</button><button class="rb" data-a="skip">Skip</button></div></div>';
 };
@@ -553,7 +613,7 @@ function sheet(){const sh=S.sheet,d=sh.d||{};
    short?'<div class="warn">Only '+P.length+(P.length===1?' move matches':' moves match')+', so some will repeat. Add another body part to avoid repeats.</div>':'')+
   '<div class="seg" style="margin-top:18px"><button class="btn sec" data-a="close">Cancel</button><button class="btn pri" data-a="dopick"'+(P.length?'':' disabled')+'>Pick my workout</button></div>'}
  else if(sh.t==='delm')h='<h2>Delete "'+esc(S.custom[sh.i].name)+'"?</h2><p class="mut">It will be removed from the exercise bank'+(sh.used?' and from '+sh.used+' favourite'+(sh.used>1?'s':''):'')+'.</p><div class="seg"><button class="btn sec" data-a="close">Cancel</button><button class="btn pri" style="background:#c62828" data-a="okdelm">Delete</button></div>';
- else{const abs=d.cat==='abs';
+ else{const abs=d.cat==='abs'||d.cat==='st';
   h='<h2>'+(sh.t==='add'?'Add exercise':'Edit my move')+'</h2>'+
   '<label for="mn">Name</label><input class="in" id="mn" data-sh="name" value="'+esc(d.name||'')+'" placeholder="e.g. Fire Hydrant" maxlength="40">'+(d.err?'<div class="err">'+d.err+'</div>':'')+
   '<label for="mc">Category</label><select class="in" id="mc" data-sh="cat">'+CATS.map(c=>'<option value="'+c[0]+'"'+(d.cat===c[0]?' selected':'')+'>'+c[1]+'</option>').join('')+'</select>'+
@@ -568,9 +628,11 @@ function sheet(){const sh=S.sheet,d=sh.d||{};
 const standalone=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
 const tc=document.getElementById('tc');
 function render(){
- const bd=document.getElementById('bd'),keep=S.screen==='build'&&bd?bd.scrollTop:0;
+ const bd=document.getElementById('bd'),keep=S.screen==='build'&&bd?bd.scrollTop:0,oc=document.querySelector('.cats'),kl=oc?oc.scrollLeft:0;
  app.innerHTML=V[S.screen]()+(S.sheet?sheet():'')+(S.toast?'<div class="toast">'+esc(S.toast)+'</div>':'');
  const nb=document.getElementById('bd');if(keep&&nb)nb.scrollTop=keep;
+ // Keep the category tabs where they were, and slide the chosen one fully into view (Stretches is the last tab)
+ const nc=document.querySelector('.cats');if(nc){nc.scrollLeft=kl;const on=nc.querySelector('.on');if(on){const a=on.getBoundingClientRect(),b=nc.getBoundingClientRect();if(a.right>b.right)nc.scrollLeft+=a.right-b.right+12;else if(a.left<b.left)nc.scrollLeft-=b.left-a.left+12}}
  let col='#ffffff';if(S.screen==='run'&&S.run&&S.run.k>=0)col=S.run.ph[S.run.k].t==='work'?'#1f6bff':'#d8efd0';tc.setAttribute('content',col);
  if(S.screen==='run')upd()}
 let toastT=null;
@@ -658,7 +720,7 @@ function act(a,v){
   if(!nm){d.err='Please enter a name.';break}
   const clash=bank().some(x=>x.name.toLowerCase()===nm.toLowerCase()&&!(sh.t==='editm'&&x===S.custom[sh.i]));
   if(clash){d.err='That move is already in the bank.';break}
-  const m={name:nm,cat:d.cat,eq:d.cat==='abs'?0:(+d.eq||0),one:!!d.one,note:d.note||'',custom:true};
+  const m={name:nm,cat:d.cat,eq:d.cat==='abs'||d.cat==='st'?0:(+d.eq||0),one:!!d.one,note:d.note||'',custom:true};
   if(sh.t==='editm'){const old=S.custom[sh.i];S.custom[sh.i]=m;
    // Keep the workout and favourites in step with the new name; one-sided changes need a rebuild, so the move is taken out instead
    const fix=sl=>old.one!==m.one?sl.filter(s=>s.n!==old.name):sl.map(s=>s.n===old.name?Object.assign({},s,{n:nm}):s);
